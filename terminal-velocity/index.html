@@ -52,6 +52,9 @@
         <label class="field" for="liquid-type">Liquid
           <select id="liquid-type"><option value="water">Water</option><option value="oil">Oil</option></select>
         </label>
+        <label class="field nested" id="oil-viscosity-field" for="oil-viscosity" hidden>Oil viscosity <output id="oil-viscosity-value">500 mPa·s</output>
+          <input id="oil-viscosity" type="range" min="1" max="2000" step="1" value="500">
+        </label>
         <label class="field" for="surface-depth">Depth to surface <output id="surface-value">20 m</output>
           <input id="surface-depth" type="range" min="1" max="100" step="1" value="20">
         </label>
@@ -85,7 +88,7 @@
   </div>
   <aside class="explanation">
     <p><strong>Why does the speed level off?</strong> As an object speeds up, drag increases. Terminal velocity is reached when drag balances its weight in air (or effective weight in liquid), so its acceleration becomes zero.</p>
-    <p>Drag increases with fluid density, frontal area and the square of speed. A parachute greatly increases area and can be opened or closed during the fall. In liquid, buoyancy reduces the object's effective weight; the object's volume controls its displaced-fluid buoyancy. Optional force vectors show weight, drag and buoyancy.</p>
+    <p>Drag uses an equivalent-sphere model whose coefficient changes with Reynolds number, approaching Stokes drag at low Reynolds numbers. Water is fixed at 1.002 mPa·s; adjust oil viscosity to explore its effect on terminal speed. The model is idealised, and parachutes use a fixed drag coefficient. In liquid, buoyancy reduces the object's effective weight; the object's volume controls its displaced-fluid buoyancy. Optional force vectors show weight, drag and buoyancy.</p>
   </aside>
   <footer>Idealised model · downward velocity is positive · the object is fully immersed once its centre crosses the liquid surface · air density 1.225 kg/m³ · gravity 9.81 m/s²</footer>
 </main>

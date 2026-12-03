@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const g=9.81,airDensity=1.225,dt=1/120,sampleInterval=1/30;
+ const g=9.81,airDensity=1.225,airViscosity=1.81e-5,waterViscosity=.001002,dt=1/120,sampleInterval=1/30;
  const presets={
   steel:{mass:.5,area:.003,volume:.06},
   tennis:{mass:.058,area:.0035,volume:.157},
@@ -19,17 +19,53 @@
    mass:Number($('mass').value),area:Number($('area').value),volume:Number($('volume').value)/1000,
    parachute:$('parachute').checked,canopyArea:Number($('canopy-area').value),
    liquid,liquidDensity:$('liquid-type').value==='water'?1000:900,
+   oilViscosity:Number($('oil-viscosity').value)/1000,
    surface:Number($('surface-depth').value),liquidDepth:Number($('liquid-depth').value),
    dropHeight:Number($('drop-height').value)
   };
  }
- function dragArea(c,submerged){
-  return submerged?c.area*.47:(c.area*.47+(c.parachute?c.canopyArea*1.5:0));
+ function dragMagnitude(c,submerged,speed){
+  if(speed===0)return 0;
+  const density=submerged?c.liquidDensity:airDensity;
+  const viscosity=submerged?($('liquid-type').value==='water'?waterViscosity:c.oilViscosity):airViscosity;
+  const diameter=Math.sqrt(4*c.area/Math.PI);
+  const reynolds=density*speed*diameter/viscosity;
+  const coefficient=reynolds<1000?24/reynolds*(1+.15*Math.pow(reynolds,.687)):.44;
+  const bodyDrag=.5*density*coefficient*c.area*speed*speed;
+  const canopyDrag=!submerged&&c.parachute?0.5*density*1.5*c.canopyArea*speed*speed:0;
+  return bodyDrag+canopyDrag;
  }
  function terminalSpeed(c,submerged){
   const density=submerged?c.liquidDensity:airDensity;
   const effectiveWeight=c.mass*g-(submerged?density*c.volume*g:0);
-  return Math.sign(effectiveWeight)*Math.sqrt(2*Math.abs(effectiveWeight)/(density*dragArea(c,submerged)));
+  if(effectiveWeight===0)return 0;
+  const target=Math.abs(effectiveWeight),direction=Math.sign(effectiveWeight);
+  let low=0,high=1;
+  while(dragMagnitude(c,submerged,high)<target)high*=2;
+  for(let i=0;i<48;i++){
+   const middle=(low+high)/2;
+   if(dragMagnitude(c,submerged,middle)<target)low=middle;
+   else high=middle;
+  }
+  return direction*(low+high)/2;
+ }
+ function solveVelocity(c,submerged,oldVelocity,freeAcceleration,delta){
+  const unopposed=oldVelocity+freeAcceleration*delta;
+  const residual=velocity=>velocity-oldVelocity-freeAcceleration*delta+
+   Math.sign(velocity)*dragMagnitude(c,submerged,Math.abs(velocity))*delta/c.mass;
+  let low=Math.min(oldVelocity,unopposed,0),high=Math.max(oldVelocity,unopposed,0);
+  let lowResidual=residual(low),highResidual=residual(high),span=Math.max(1,high-low);
+  for(let i=0;i<32&&(lowResidual>0||highResidual<0);i++){
+   if(lowResidual>0){low-=span;lowResidual=residual(low);}
+   if(highResidual<0){high+=span;highResidual=residual(high);}
+   span*=2;
+  }
+  for(let i=0;i<36;i++){
+   const middle=(low+high)/2;
+   if(residual(middle)<0)low=middle;
+   else high=middle;
+  }
+  return (low+high)/2;
  }
  function recordImpact(time,velocity,liquid){
   samples.push({time,velocity,liquid,parachute:$('parachute').checked},{time,velocity:0,liquid,parachute:$('parachute').checked});
@@ -37,8 +73,9 @@
  }
  function runDescription(c,trace){
   const environment=c.liquid?$('liquid-type').selectedOptions[0].textContent:'air only';
+  const viscosity=c.liquid&&$('liquid-type').value==='oil'?' · '+Math.round(c.oilViscosity*1000)+' mPa·s':'';
   const usedParachute=trace.some(sample=>sample.parachute&&!sample.liquid);
-  return c.mass.toFixed(2)+' kg · '+environment+(usedParachute?' · parachute':'');
+  return c.mass.toFixed(2)+' kg · '+environment+viscosity+(usedParachute?' · parachute':'');
  }
  function saveCurrentRun(){
   if(samples.length<2||state.time<=0)return false;
@@ -87,10 +124,7 @@
   const buoyancy=submerged?density*c.volume*g:0;
   const oldVelocity=state.velocity,oldDistance=state.distance;
   const freeAcceleration=(c.mass*g-buoyancy)/c.mass;
-  const dragRate=.5*density*dragArea(c,submerged)/c.mass;
-  const unopposedVelocity=oldVelocity+freeAcceleration*delta;
-  const dragStep=dragRate*delta;
-  state.velocity=Math.sign(unopposedVelocity)*2*Math.abs(unopposedVelocity)/(1+Math.sqrt(1+4*dragStep*Math.abs(unopposedVelocity)));
+  state.velocity=solveVelocity(c,submerged,oldVelocity,freeAcceleration,delta);
   state.acceleration=(state.velocity-oldVelocity)/delta;
   state.distance+=(oldVelocity+state.velocity)*.5*delta;
   if(c.liquid&&oldDistance<c.surface&&state.distance>=c.surface)state.distance=c.surface;
@@ -171,7 +205,7 @@
   const density=submerged?c.liquidDensity:airDensity;
   const velocity=state.velocity;
   const weight=c.mass*g;
-  const drag=.5*density*dragArea(c,submerged)*velocity*velocity;
+  const drag=dragMagnitude(c,submerged,Math.abs(velocity));
   const buoyancy=submerged?density*c.volume*g:0;
   const startY=clamp(y,25,h-30),ctx=worldCtx;
   drawVector(ctx,clamp(x-52,18,w-100),startY-6,weight,true,'#b64223','Weight',weight,h);
@@ -245,16 +279,24 @@
   $('surface-value').textContent=$('surface-depth').value+' m';
   $('depth-value').textContent=$('liquid-depth').value+' m';
   $('drop-height-value').textContent=$('drop-height').value+' m';
+  $('oil-viscosity-value').textContent=$('oil-viscosity').value+' mPa·s';
+ }
+ function updateLiquidControls(){
+  const hasLiquid=$('liquid').value==='liquid';
+  $('liquid-options').hidden=!hasLiquid;
+  $('drop-height-field').hidden=hasLiquid;
+  $('oil-viscosity-field').hidden=!hasLiquid||$('liquid-type').value!=='oil';
  }
  $('preset').addEventListener('change',()=>{
   const p=presets[$('preset').value];
   $('mass').value=p.mass;$('area').value=p.area;$('volume').value=p.volume;
   updateLabels();prepare();
  });
- ['mass','area','volume','canopy-area','surface-depth','liquid-depth','liquid-type','drop-height'].forEach(id=>{
+ ['mass','area','volume','canopy-area','surface-depth','liquid-depth','drop-height','oil-viscosity'].forEach(id=>{
   $(id).addEventListener('input',()=>{updateLabels();prepare();});
   $(id).addEventListener('change',()=>{updateLabels();prepare();});
  });
+ $('liquid-type').addEventListener('change',()=>{updateLiquidControls();prepare();});
  $('parachute').addEventListener('change',()=>{
   $('canopy-field').hidden=!$('parachute').checked;
   if(state.running&&!state.landed){
@@ -264,9 +306,7 @@
   }else prepare();
  });
  $('liquid').addEventListener('change',()=>{
-  const hasLiquid=$('liquid').value==='liquid';
-  $('liquid-options').hidden=!hasLiquid;
-  $('drop-height-field').hidden=hasLiquid;
+  updateLiquidControls();
   prepare();
  });
  $('show-vectors').addEventListener('change',render);
@@ -288,6 +328,6 @@
   }
   lastFrame=now;render();requestAnimationFrame(frame);
  }
- updateLabels();prepare();requestAnimationFrame(frame);
+ updateLiquidControls();updateLabels();prepare();requestAnimationFrame(frame);
  window.terminalVelocityLab={state,get samples(){return samples;},step,prepare,start,config,terminalSpeed};
 })();
