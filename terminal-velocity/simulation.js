@@ -10,10 +10,11 @@
  };
  const world=$('world'),worldCtx=world.getContext('2d'),chart=$('chart'),chartCtx=chart.getContext('2d');
  const state={time:0,distance:0,velocity:0,acceleration:g,running:false,paused:false,landed:false,enteredLiquid:false};
- let samples=[],lastSample=0,lastFrame=0,accumulator=0;
+ const runColors=['#315f4e','#b64223','#4785a0','#695695','#b29350','#287c78','#a34d76','#6b7b3c'];
+ let samples=[],comparisonRuns=[],lastSample=0,lastFrame=0,accumulator=0;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function config(){
-  const liquid=$('liquid').checked;
+  const liquid=$('liquid').value==='liquid';
   return {
    mass:Number($('mass').value),area:Number($('area').value),volume:Number($('volume').value)/1000,
    parachute:$('parachute').checked,canopyArea:Number($('canopy-area').value),
@@ -31,12 +32,41 @@
   return Math.sign(effectiveWeight)*Math.sqrt(2*Math.abs(effectiveWeight)/(density*dragArea(c,submerged)));
  }
  function recordImpact(time,velocity,liquid){
-  samples.push({time,velocity,liquid},{time,velocity:0,liquid});
+  samples.push({time,velocity,liquid,parachute:$('parachute').checked},{time,velocity:0,liquid,parachute:$('parachute').checked});
   lastSample=time;
+ }
+ function runDescription(c,trace){
+  const environment=c.liquid?$('liquid-type').selectedOptions[0].textContent:'air only';
+  const usedParachute=trace.some(sample=>sample.parachute&&!sample.liquid);
+  return c.mass.toFixed(2)+' kg · '+environment+(usedParachute?' · parachute':'');
+ }
+ function saveCurrentRun(){
+  if(samples.length<2||state.time<=0)return false;
+  const c=config(),trace=samples.map(sample=>({...sample}));
+  comparisonRuns.push({
+   samples:trace,
+   color:runColors[comparisonRuns.length%runColors.length],
+   label:runDescription(c,trace)
+  });
+  state.running=false;
+  state.paused=false;
+  prepare();
+  return true;
+ }
+ function updateGraphLegend(c){
+  const legend=$('graph-legend');
+  legend.replaceChildren();
+  const entries=comparisonRuns.map((run,index)=>({label:'Run '+(index+1)+' · '+run.label,color:run.color}));
+  entries.push({label:'Current · '+runDescription(c,samples),color:runColors[comparisonRuns.length%runColors.length]});
+  entries.forEach(entry=>{
+   const span=document.createElement('span'),swatch=document.createElement('i');
+   swatch.className='run-key';swatch.style.setProperty('--run-color',entry.color);
+   span.append(swatch,document.createTextNode(entry.label));legend.append(span);
+  });
  }
  function prepare(){
   Object.assign(state,{time:0,distance:0,velocity:0,acceleration:g,running:false,paused:false,landed:false,enteredLiquid:false});
-  samples=[{time:0,velocity:0,liquid:false}];lastSample=0;accumulator=0;lastFrame=0;
+  samples=[{time:0,velocity:0,liquid:false,parachute:$('parachute').checked}];lastSample=0;accumulator=0;lastFrame=0;
   $('status').textContent='Ready';$('pause').textContent='Pause';$('pause').disabled=true;
   render();
  }
@@ -75,7 +105,7 @@
   }
   state.time+=delta;
   if(state.time-lastSample>=sampleInterval){
-   samples.push({time:state.time,velocity:state.velocity,liquid:state.enteredLiquid});
+   samples.push({time:state.time,velocity:state.velocity,liquid:state.enteredLiquid,parachute:c.parachute});
    lastSample=state.time;
    if(samples.length>5000)samples.shift();
   }
@@ -110,22 +140,56 @@
    ctx.fillStyle='#73786e';ctx.font='9px DM Sans, sans-serif';ctx.textAlign='right';ctx.fillText((total*i/4).toFixed(0)+' m',w-9,y-4);
   }
   const itemY=clamp(top+state.distance*scale,top+14,bottom-12),x=w*.5;
-  if(c.parachute){
+  const submerged=c.liquid&&state.distance>=c.surface;
+  if(c.parachute&&!submerged){
    const canopyWidth=clamp(24+Math.sqrt(c.canopyArea)*9,38,100),canopyTop=Math.max(2,itemY-38);
    ctx.beginPath();ctx.moveTo(x-canopyWidth/2,canopyTop+15);ctx.quadraticCurveTo(x,canopyTop-12,x+canopyWidth/2,canopyTop+15);ctx.quadraticCurveTo(x,canopyTop+25,x-canopyWidth/2,canopyTop+15);ctx.fillStyle='#c96b48';ctx.fill();
    ctx.strokeStyle='#765241';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-canopyWidth/2,canopyTop+15);ctx.lineTo(x-5,itemY-5);ctx.moveTo(x+canopyWidth/2,canopyTop+15);ctx.lineTo(x+5,itemY-5);ctx.stroke();
   }
   ctx.beginPath();ctx.arc(x,itemY,11,0,Math.PI*2);ctx.fillStyle='#b64223';ctx.fill();
   ctx.beginPath();ctx.arc(x-3,itemY-3,3,0,Math.PI*2);ctx.fillStyle='#f3c4a5';ctx.fill();
+  if($('show-vectors').checked)drawForces(x,itemY,w,h,c,submerged);
+  const environment=c.liquid?$('liquid-type').value:'air';
+  const vectorDescription=$('show-vectors').checked?' Force vectors show weight, drag'+(submerged?', and buoyancy':'')+'.':'';
+  $('world').setAttribute('aria-label','Animated object falling through '+environment+'.'+vectorDescription);
+ }
+ function drawVector(ctx,x,y,magnitude,downward,color,label,weight,h){
+  if(magnitude<.01)return;
+  const direction=downward?1:-1;
+  const available=downward?h-y-26:y-20;
+  const length=Math.min(clamp(magnitude/weight*58,7,82),Math.max(0,available));
+  if(length<3)return;
+  const tip=y+direction*length;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,tip);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,tip);ctx.lineTo(x-4,tip-direction*7);ctx.lineTo(x+4,tip-direction*7);ctx.closePath();ctx.fill();
+  ctx.font='9px DM Sans, sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='#faf9f5';ctx.fillRect(x+5,tip+(downward?-13:2),label.length*5.5+5,13);
+  ctx.fillStyle=color;ctx.fillText(label,x+8,clamp(tip+(downward?-4:11),11,h-5));
+ }
+ function drawForces(x,y,w,h,c,submerged){
+  const density=submerged?c.liquidDensity:airDensity;
+  const velocity=state.velocity;
+  const weight=c.mass*g;
+  const drag=.5*density*dragArea(c,submerged)*velocity*velocity;
+  const buoyancy=submerged?density*c.volume*g:0;
+  const startY=clamp(y,25,h-30),ctx=worldCtx;
+  drawVector(ctx,clamp(x-52,18,w-100),startY-6,weight,true,'#b64223','Weight',weight,h);
+  drawVector(ctx,clamp(x+12,18,w-100),startY,drag,velocity<0,'#3c705d','Drag',weight,h);
+  if(buoyancy>0)drawVector(ctx,clamp(x+70,18,w-100),startY+6,buoyancy,false,'#4785a0','Buoyancy',weight,h);
  }
  function drawChart(){
   const {width:w,height:h}=resize(chart,chartCtx),ctx=chartCtx;
   ctx.clearRect(0,0,w,h);
   const left=48,right=w-12,top=12,bottom=h-30,plotW=Math.max(1,right-left),plotH=Math.max(1,bottom-top);
-  const tMax=Math.max(10,state.time*1.12),c=config();
-  let maxV=Math.max(2,terminalSpeed(c,false)*1.12,terminalSpeed(c,true)*1.12);
-  samples.forEach(p=>{maxV=Math.max(maxV,Math.abs(p.velocity)*1.12);});
-  const minV=c.liquid?Math.min(0,terminalSpeed(c,true)*1.12):0;
+  const c=config(),traces=comparisonRuns.concat([{samples,color:runColors[comparisonRuns.length%runColors.length]}]);
+  let maxTime=state.time,minObserved=0,maxObserved=0;
+  traces.forEach(trace=>trace.samples.forEach(sample=>{
+   maxTime=Math.max(maxTime,sample.time);
+   minObserved=Math.min(minObserved,sample.velocity);
+   maxObserved=Math.max(maxObserved,sample.velocity);
+  }));
+  const tMax=Math.max(10,maxTime*1.12),maxV=Math.max(2,maxObserved*1.12),minV=minObserved<0?minObserved*1.12:0;
   const range=Math.max(1,maxV-minV),x=t=>left+clamp(t/tMax,0,1)*plotW,y=v=>top+(maxV-v)/range*plotH;
   ctx.font='9px DM Sans, sans-serif';ctx.lineWidth=1;
   for(let i=0;i<=4;i++){
@@ -137,11 +201,23 @@
   }
   ctx.save();ctx.beginPath();ctx.rect(left,top,plotW,plotH);ctx.clip();
   ctx.lineWidth=2;ctx.lineJoin='round';
-  for(let i=1;i<samples.length;i++){
-   const a=samples[i-1],b=samples[i];ctx.strokeStyle=b.liquid?'#4785a0':'#3c705d';
-   ctx.beginPath();ctx.moveTo(x(a.time),y(a.velocity));ctx.lineTo(x(b.time),y(b.velocity));ctx.stroke();
-  }
+  traces.forEach(trace=>{
+   ctx.strokeStyle=trace.color;ctx.setLineDash([]);
+   for(let i=1;i<trace.samples.length;i++){
+    const a=trace.samples[i-1],b=trace.samples[i];
+    ctx.beginPath();ctx.moveTo(x(a.time),y(a.velocity));ctx.lineTo(x(b.time),y(b.velocity));ctx.stroke();
+    if(a.parachute!==b.parachute||a.liquid!==b.liquid){
+     ctx.save();ctx.globalAlpha=.55;ctx.setLineDash([3,3]);ctx.lineWidth=1;
+     ctx.beginPath();ctx.moveTo(x(b.time),top);ctx.lineTo(x(b.time),bottom);ctx.stroke();ctx.restore();
+    }
+   }
+  });
+  ctx.setLineDash([]);
   ctx.restore();
+  chart.dataset.minVelocity=minV.toString();
+  chart.dataset.maxVelocity=maxV.toString();
+  chart.dataset.timeRange=tMax.toString();
+  chart.dataset.runCount=traces.length.toString();
   $('chart').setAttribute('aria-label','Velocity-time graph. Current time '+state.time.toFixed(2)+' seconds, downward velocity '+state.velocity.toFixed(2)+' metres per second.');
  }
  function render(){
@@ -155,6 +231,12 @@
   const liquidTerminal=terminalSpeed(c,true);
   $('liquid-terminal').textContent=c.liquid?(liquidTerminal<0?liquidTerminal.toFixed(2)+' m/s (up)':liquidTerminal.toFixed(2)+' m/s (down)'):'—';
   $('liquid-terminal-wrap').hidden=!c.liquid;
+  $('keep-run').disabled=samples.length<2||state.time<=0;
+  $('clear-runs').disabled=comparisonRuns.length===0;
+  updateGraphLegend(c);
+  $('run-summary').textContent=comparisonRuns.length
+   ?comparisonRuns.length+' saved comparison'+(comparisonRuns.length===1?'':'s')+' · y-axis scales to all runs'
+   :'Current run · y-axis scales dynamically';
  }
  function updateLabels(){
   $('mass-value').textContent=Number($('mass').value).toFixed(2)+' kg';
@@ -173,14 +255,25 @@
   $(id).addEventListener('input',()=>{updateLabels();prepare();});
   $(id).addEventListener('change',()=>{updateLabels();prepare();});
  });
- $('parachute').addEventListener('change',()=>{$('canopy-field').hidden=!$('parachute').checked;prepare();});
+ $('parachute').addEventListener('change',()=>{
+  $('canopy-field').hidden=!$('parachute').checked;
+  if(state.running&&!state.landed){
+   samples.push({time:state.time,velocity:state.velocity,liquid:state.enteredLiquid,parachute:$('parachute').checked});
+   lastSample=state.time;
+   render();
+  }else prepare();
+ });
  $('liquid').addEventListener('change',()=>{
-  $('liquid-options').hidden=!$('liquid').checked;
-  $('drop-height-field').hidden=$('liquid').checked;
+  const hasLiquid=$('liquid').value==='liquid';
+  $('liquid-options').hidden=!hasLiquid;
+  $('drop-height-field').hidden=hasLiquid;
   prepare();
  });
+ $('show-vectors').addEventListener('change',render);
  $('drop').addEventListener('click',start);
  $('reset').addEventListener('click',prepare);
+ $('keep-run').addEventListener('click',saveCurrentRun);
+ $('clear-runs').addEventListener('click',()=>{comparisonRuns=[];render();});
  $('pause').addEventListener('click',()=>{
   if(!state.running)return;
   state.paused=!state.paused;$('status').textContent=state.paused?'Paused':(state.enteredLiquid?'Falling through liquid':'Falling');
