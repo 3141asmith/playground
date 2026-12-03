@@ -76,9 +76,12 @@
         </div>
       </section>
       <section class="graph panel" aria-labelledby="graph-title">
-        <div class="panel-heading graph-heading"><div><p class="eyebrow">LIVE GRAPH</p><h2 id="graph-title">Velocity over time</h2></div><div id="graph-legend" class="graph-key" aria-label="Graph legend"></div></div>
+        <div class="panel-heading graph-heading"><div><p class="eyebrow">LIVE GRAPH</p><h2 id="graph-title">Velocity over time</h2></div><div class="graph-tools"><div id="graph-legend" class="graph-key" aria-label="Graph legend"></div><button id="graph-expand" class="secondary" type="button" aria-expanded="false" aria-controls="chart-container">Full screen</button></div></div>
         <div class="comparison-tools"><span id="run-summary" role="status">Current run · y-axis scales to velocity</span><button id="clear-runs" class="secondary" type="button" disabled>Clear comparisons</button></div>
-        <canvas id="chart" role="img" aria-label="Live graph of downward velocity in metres per second against time in seconds"></canvas>
+        <div id="chart-container" class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="Live graph of downward velocity in metres per second against time in seconds"></canvas>
+          <div id="chart-tooltip" class="chart-tooltip" role="tooltip" aria-hidden="true"></div>
+        </div>
         <div class="terminals">
           <div><span>ESTIMATED TERMINAL SPEED IN AIR</span><strong id="air-terminal">—</strong></div>
           <div id="liquid-terminal-wrap"><span>ESTIMATED TERMINAL SPEED IN LIQUID</span><strong id="liquid-terminal">—</strong></div>

@@ -9,6 +9,7 @@
   custom:{mass:.5,area:.01,volume:.5}
  };
  const world=$('world'),worldCtx=world.getContext('2d'),chart=$('chart'),chartCtx=chart.getContext('2d');
+ const chartTooltip=$('chart-tooltip'),chartContainer=$('chart-container'),graphPanel=chart.closest('.graph');
  const state={time:0,distance:0,velocity:0,acceleration:g,running:false,paused:false,landed:false,enteredLiquid:false};
  const runColors=['#315f4e','#b64223','#4785a0','#695695','#b29350','#287c78','#a34d76','#6b7b3c'];
  let samples=[],comparisonRuns=[],lastSample=0,lastFrame=0,accumulator=0;
@@ -216,7 +217,11 @@
   const {width:w,height:h}=resize(chart,chartCtx),ctx=chartCtx;
   ctx.clearRect(0,0,w,h);
   const left=48,right=w-12,top=12,bottom=h-30,plotW=Math.max(1,right-left),plotH=Math.max(1,bottom-top);
-  const c=config(),traces=comparisonRuns.concat([{samples,color:runColors[comparisonRuns.length%runColors.length]}]);
+  const c=config(),traces=comparisonRuns.map((run,index)=>({
+   samples:run.samples,color:run.color,label:'Run '+(index+1)+' · '+run.label
+  })).concat([{
+   samples,color:runColors[comparisonRuns.length%runColors.length],label:'Current · '+runDescription(c,samples)
+  }]);
   let maxTime=state.time,minObserved=0,maxObserved=0;
   traces.forEach(trace=>trace.samples.forEach(sample=>{
    maxTime=Math.max(maxTime,sample.time);
@@ -253,6 +258,63 @@
   chart.dataset.timeRange=tMax.toString();
   chart.dataset.runCount=traces.length.toString();
   $('chart').setAttribute('aria-label','Velocity-time graph. Current time '+state.time.toFixed(2)+' seconds, downward velocity '+state.velocity.toFixed(2)+' metres per second.');
+ }
+ function hideChartTooltip(){
+  chartTooltip.setAttribute('aria-hidden','true');
+ }
+ function velocityAt(samples,time){
+  if(samples.length===0||time<samples[0].time||time>samples[samples.length-1].time)return null;
+  let low=0,high=samples.length;
+  while(low<high){
+   const middle=(low+high)>>1;
+   if(samples[middle].time<time)low=middle+1;
+   else high=middle;
+  }
+  if(low<samples.length&&samples[low].time===time){
+   while(low+1<samples.length&&samples[low+1].time===time)low++;
+   return samples[low].velocity;
+  }
+  if(low===0)return samples[0].velocity;
+  const before=samples[low-1],after=samples[low],portion=(time-before.time)/(after.time-before.time);
+  return before.velocity+(after.velocity-before.velocity)*portion;
+ }
+ function showChartTooltip(event){
+  if(event.pointerType==='touch')return;
+  const rect=chart.getBoundingClientRect(),width=rect.width,height=rect.height;
+  const left=48,right=width-12,top=12,bottom=height-30;
+  const pointerX=event.clientX-rect.left,pointerY=event.clientY-rect.top;
+  if(pointerX<left||pointerX>right||pointerY<top||pointerY>bottom){hideChartTooltip();return;}
+  const time=clamp((pointerX-left)/(right-left)*Number(chart.dataset.timeRange),0,Number(chart.dataset.timeRange));
+  const c=config(),traces=comparisonRuns.map((run,index)=>({
+   samples:run.samples,color:run.color,label:'Run '+(index+1)+' · '+run.label
+  })).concat([{
+   samples,color:runColors[comparisonRuns.length%runColors.length],label:'Current · '+runDescription(c,samples)
+  }]);
+  chartTooltip.replaceChildren();
+  const timeLabel=document.createElement('strong');
+  timeLabel.className='chart-tooltip-time';timeLabel.textContent='Time: '+time.toFixed(2)+' s';
+  chartTooltip.append(timeLabel);
+  traces.forEach(trace=>{
+   const row=document.createElement('span'),swatch=document.createElement('i'),label=document.createElement('span');
+   const velocity=velocityAt(trace.samples,time);
+   row.className='chart-tooltip-run';swatch.className='chart-tooltip-swatch';
+   swatch.style.setProperty('--run-color',trace.color);
+   label.textContent=trace.label+': '+(velocity===null?'—':velocity.toFixed(2)+' m/s');
+   row.append(swatch,label);chartTooltip.append(row);
+  });
+  chartTooltip.setAttribute('aria-hidden','false');
+  const containerRect=chartContainer.getBoundingClientRect();
+  const x=event.clientX-containerRect.left+12,y=event.clientY-containerRect.top+12;
+  chartTooltip.style.left=Math.max(8,Math.min(x,containerRect.width-chartTooltip.offsetWidth-8))+'px';
+  chartTooltip.style.top=Math.max(8,Math.min(y,containerRect.height-chartTooltip.offsetHeight-8))+'px';
+ }
+ function setGraphExpanded(expanded){
+  graphPanel.classList.toggle('is-expanded',expanded);
+  document.body.classList.toggle('graph-expanded',expanded);
+  $('graph-expand').textContent=expanded?'Exit full screen':'Full screen';
+  $('graph-expand').setAttribute('aria-expanded',expanded.toString());
+  hideChartTooltip();
+  render();
  }
  function render(){
   drawWorld();drawChart();
@@ -314,6 +376,12 @@
  $('reset').addEventListener('click',prepare);
  $('keep-run').addEventListener('click',saveCurrentRun);
  $('clear-runs').addEventListener('click',()=>{comparisonRuns=[];render();});
+ $('graph-expand').addEventListener('click',()=>setGraphExpanded(!graphPanel.classList.contains('is-expanded')));
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&graphPanel.classList.contains('is-expanded'))setGraphExpanded(false);
+ });
+ chart.addEventListener('pointermove',showChartTooltip);
+ chart.addEventListener('pointerleave',hideChartTooltip);
  $('pause').addEventListener('click',()=>{
   if(!state.running)return;
   state.paused=!state.paused;$('status').textContent=state.paused?'Paused':(state.enteredLiquid?'Falling through liquid':'Falling');
