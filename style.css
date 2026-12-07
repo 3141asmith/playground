@@ -23,6 +23,7 @@ main,.site-header,footer{width:100%;max-width:1376px;margin:auto;padding-left:40
 .project:hover{border-color:#b9cbbb;box-shadow:0 8px 24px #203d2d0c;transform:translateY(-2px)}
 .preview{position:relative;aspect-ratio:1.9;overflow:hidden;padding:38px 24px 0;background:#e9eee6;border-bottom:1px solid var(--line)}
 .quickdraw .preview{background:#f0e9df}.audio .preview,.r-lab .preview{background:#e8edef}.computing .preview,.aqa-physics .preview{background:#e9ebf0}
+.momentum .preview{background:#e8edef}
 .preview img{display:block;width:100%;height:auto;border:1px solid #203d2d12;border-radius:5px 5px 0 0;box-shadow:0 4px 12px #203d2d0d}
 .preview-label{position:absolute;top:13px;left:20px;font-size:9px;font-weight:700;letter-spacing:1.1px;color:#4c6053}
 .open{position:absolute;right:15px;top:10px;width:24px;height:24px;display:grid;place-items:center;border:1px solid #c7d3c7;border-radius:50%;font-size:16px;color:#53685b;background:#ffffff50}

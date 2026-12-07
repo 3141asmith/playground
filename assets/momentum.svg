@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 850" fill="none">
+  <rect width="1280" height="850" fill="#e8edef"/>
+  <path d="M0 633H1280V850H0z" fill="#e7e8df"/>
+  <path d="M85 626H1195" stroke="#818d84" stroke-width="12" stroke-linecap="round"/>
+  <path d="M120 603V650M380 603V650M640 603V650M900 603V650M1160 603V650" stroke="#b5beb5" stroke-width="4"/>
+  <rect x="275" y="458" width="205" height="145" rx="14" fill="#b64223"/>
+  <circle cx="327" cy="612" r="24" fill="#4a4b45"/>
+  <circle cx="428" cy="612" r="24" fill="#4a4b45"/>
+  <text x="378" y="545" fill="#faf9f5" font-family="Arial,sans-serif" font-size="54" font-weight="700" text-anchor="middle">A</text>
+  <rect x="800" y="458" width="205" height="145" rx="14" fill="#4785a0"/>
+  <circle cx="852" cy="612" r="24" fill="#4a4b45"/>
+  <circle cx="953" cy="612" r="24" fill="#4a4b45"/>
+  <text x="902" y="545" fill="#faf9f5" font-family="Arial,sans-serif" font-size="54" font-weight="700" text-anchor="middle">B</text>
+  <path d="M382 400H592" stroke="#b64223" stroke-width="12" stroke-linecap="round"/>
+  <path d="m592 400-42-25v50z" fill="#b64223"/>
+  <path d="M898 400H688" stroke="#4785a0" stroke-width="12" stroke-linecap="round"/>
+  <path d="m688 400 42-25v50z" fill="#4785a0"/>
+  <path d="m640 262 20 56 57-16-29 51 51 30-58 5 1 59-42-41-42 41 1-59-58-5 51-30-29-51 57 16z" fill="#d6a64f"/>
+  <circle cx="640" cy="363" r="25" fill="#b64223"/>
+  <text x="60" y="790" fill="#4c6053" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="4">MOMENTUM EXCHANGE</text>
+</svg>

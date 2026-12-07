@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore momentum and kinetic energy in collisions and explosions between two objects.">
+  <meta name="theme-color" content="#f5f2ea">
+  <title>Momentum exchange · Playground</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><a href="../">← playground.</a><span>05 / MOMENTUM LAB</span></header>
+  <section class="heading">
+    <div><p class="eyebrow">COLLISIONS &amp; EXPLOSIONS</p><h1>Where does the momentum go?</h1></div>
+    <p>Set the masses and starting velocities, then watch two objects exchange momentum or explode apart.</p>
+  </section>
+  <div class="workspace">
+    <section class="controls panel" aria-labelledby="setup-title">
+      <div class="panel-heading"><div><p class="eyebrow">SET UP THE EVENT</p><h2 id="setup-title">Objects and motion</h2></div></div>
+      <label class="field" for="mass-a">Mass of object A <output id="mass-a-value">2.0 kg</output>
+        <input id="mass-a" type="range" min="0.5" max="10" step="0.1" value="2">
+      </label>
+      <label class="field" for="mass-b">Mass of object B <output id="mass-b-value">1.0 kg</output>
+        <input id="mass-b" type="range" min="0.5" max="10" step="0.1" value="1">
+      </label>
+      <div id="collision-velocities">
+        <label class="field" for="velocity-a">Initial velocity of A <output id="velocity-a-value">+4.0 m/s</output>
+          <input id="velocity-a" type="range" min="-8" max="8" step="0.1" value="4">
+        </label>
+        <label class="field" for="velocity-b">Initial velocity of B <output id="velocity-b-value">−2.0 m/s</output>
+          <input id="velocity-b" type="range" min="-8" max="8" step="0.1" value="-2">
+        </label>
+      </div>
+      <div id="explosion-velocity" hidden>
+        <label class="field" for="joined-velocity">Initial velocity of joined objects <output id="joined-velocity-value">0.0 m/s</output>
+          <input id="joined-velocity" type="range" min="-8" max="8" step="0.1" value="0">
+        </label>
+      </div>
+      <div class="rule"></div>
+      <label class="field" for="event-type">Event
+        <select id="event-type">
+          <option value="collision">Collision</option>
+          <option value="explosion">Explosion apart</option>
+        </select>
+      </label>
+      <div id="collision-options">
+        <label class="field" for="collision-type">Collision outcome
+          <select id="collision-type">
+            <option value="elastic">Elastic · bounce apart</option>
+            <option value="stick">Inelastic · stick together</option>
+          </select>
+        </label>
+      </div>
+      <div id="explosion-options" hidden>
+        <label class="field" for="impulse">Explosion impulse <output id="impulse-value">6 N·s</output>
+          <input id="impulse" type="range" min="0" max="30" step="0.5" value="6">
+        </label>
+      </div>
+      <div class="buttons"><button id="start" type="button">Start simulation</button><button id="pause" class="secondary" type="button" disabled>Pause</button><button id="reset" class="secondary" type="button">Reset</button></div>
+      <p class="model-note">Positive velocity points right. In a collision, A starts on the left and B on the right, so they meet when A is moving faster than B. In an explosion, the objects start together and receive equal, opposite impulses.</p>
+    </section>
+    <div class="results">
+      <section class="scene panel" aria-labelledby="scene-title">
+        <div class="panel-heading"><div><p class="eyebrow">THE INTERACTION</p><h2 id="scene-title">Watch the exchange</h2></div><span id="status" role="status" aria-live="polite">Ready</span></div>
+        <canvas id="track" role="img" aria-label="Two objects on a horizontal track. Positive velocity points right."></canvas>
+        <div class="readouts">
+          <div><span>TIME</span><strong id="time">0.00 s</strong></div>
+          <div><span>OBJECT A VELOCITY</span><strong id="current-a">+4.00 m/s</strong></div>
+          <div><span>OBJECT B VELOCITY</span><strong id="current-b">−2.00 m/s</strong></div>
+        </div>
+      </section>
+      <section class="ledger panel" aria-labelledby="ledger-title">
+        <div class="panel-heading"><div><p class="eyebrow">CONSERVATION CHECK</p><h2 id="ledger-title">Momentum ledger</h2></div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Object</th><th scope="col">Mass</th><th scope="col">Before · u</th><th scope="col">After · v</th><th scope="col">Change in p</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A</th><td id="table-mass-a">2.0 kg</td><td id="table-u-a">+4.0 m/s</td><td id="table-v-a">0.0 m/s</td><td id="table-dp-a">−8.0 kg·m/s</td></tr>
+              <tr><th scope="row">B</th><td id="table-mass-b">1.0 kg</td><td id="table-u-b">−2.0 m/s</td><td id="table-v-b">+6.0 m/s</td><td id="table-dp-b">+8.0 kg·m/s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="conservation">
+          <div><span>TOTAL MOMENTUM BEFORE</span><strong id="momentum-before">+6.0 kg·m/s</strong></div>
+          <div><span>TOTAL MOMENTUM AFTER</span><strong id="momentum-after">+6.0 kg·m/s</strong></div>
+          <div><span>KINETIC ENERGY BEFORE</span><strong id="energy-before">18.0 J</strong></div>
+          <div><span>KINETIC ENERGY AFTER</span><strong id="energy-after">18.0 J</strong></div>
+        </div>
+        <p id="prediction-note" class="prediction-note">Predicted values assume the selected event occurs.</p>
+      </section>
+    </div>
+  </div>
+  <aside class="explanation">
+    <p><strong>Momentum is conserved.</strong> If there is no resultant external force, the total momentum before an interaction equals the total momentum after it. The objects can exchange momentum, but the pair's total stays constant.</p>
+    <p><strong>Kinetic energy depends on the event.</strong> An elastic collision conserves kinetic energy. When objects stick together, some kinetic energy becomes other forms. An explosion adds kinetic energy from internal energy while equal-and-opposite impulses keep total momentum unchanged. This is a one-dimensional, frictionless model.</p>
+  </aside>
+  <footer>Idealised 1D model · positive direction is right · momentum in kg·m/s · kinetic energy in joules</footer>
+</main>
+<script src="../physics/models.js"></script>
+<script src="models.js"></script>
+<script src="simulation.js"></script>
+</body>
+</html>
