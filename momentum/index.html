@@ -58,8 +58,9 @@
           <input id="impulse" type="range" min="0" max="30" step="0.5" value="6">
         </label>
       </div>
+      <label class="check-field"><input id="edge-rebound" type="checkbox"><span>Elastic rebounds at track edges</span></label>
       <div class="buttons"><button id="start" type="button">Start simulation</button><button id="pause" class="secondary" type="button" disabled>Pause</button><button id="reset" class="secondary" type="button">Reset</button></div>
-      <p class="model-note">Positive velocity points right. In a collision, A starts on the left and B on the right, so they meet when A is moving faster than B. In an explosion, the objects start together and receive equal, opposite impulses.</p>
+      <p class="model-note">Positive velocity points right. In a collision, A starts on the left and B on the right, so they meet when A is moving faster than B. In an explosion, the objects start together and receive equal, opposite impulses. With edge rebounds on, the track applies external impulses, which can change the pair's total momentum.</p>
     </section>
     <div class="results">
       <section class="scene panel" aria-labelledby="scene-title">
@@ -69,6 +70,7 @@
           <div><span>TIME</span><strong id="time">0.00 s</strong></div>
           <div><span>OBJECT A VELOCITY</span><strong id="current-a">+4.00 m/s</strong></div>
           <div><span>OBJECT B VELOCITY</span><strong id="current-b">−2.00 m/s</strong></div>
+          <div><span>TOTAL MOMENTUM NOW</span><strong id="current-momentum">+6.00 kg·m/s</strong></div>
         </div>
       </section>
       <section class="ledger panel" aria-labelledby="ledger-title">

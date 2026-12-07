@@ -32,7 +32,7 @@ A static home for browser experiments: electron diffraction, Quickdraw, Motion L
 
 ## Momentum Exchange
 
-Open `momentum/` to simulate one-dimensional collisions or an explosion between two objects. Set their masses and initial velocities, choose an elastic collision or objects that stick together, or start with the objects touching and apply an equal-and-opposite impulse. The animated track and momentum ledger show each object's velocity and momentum before and after the event, total momentum, and kinetic energy. The idealised model assumes no external forces or friction; for explosions, both objects initially share the velocity of the joined pair. `node tests/momentum-models.cjs` checks momentum and kinetic-energy calculations.
+Open `momentum/` to simulate one-dimensional collisions or an explosion between two objects. Set their masses and initial velocities, choose an elastic collision or objects that stick together, or start with the objects touching and apply an equal-and-opposite impulse. An optional toggle makes objects rebound elastically from the track edges; the ledger distinguishes these external wall impulses from momentum conserved during the selected event. The idealised model assumes no friction; for explosions, both objects initially share the velocity of the joined pair. `node tests/momentum-models.cjs` checks momentum and kinetic-energy calculations.
 
 ## AQA A Level Physics — compulsory content
 
