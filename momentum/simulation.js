@@ -2,9 +2,9 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const canvas=$('track'),ctx=canvas.getContext('2d');
- const trackLength=20,cartLength=2.2,stepSize=1/120,maxTime=10;
+ const trackLength=20,cartLength=2.2,stepSize=1/120,restSpeed=1e-6;
  const state={time:0,positionA:3.5,positionB:16.5,velocityA:4,velocityB:-2,running:false,paused:false,eventOccurred:false,eventResult:null,preEventVelocityA:4,preEventVelocityB:-2,stuck:false,wallBounces:0,secondaryCollisions:0,lastWallObject:null,edgeFlash:0,flash:0,complete:false};
- let lastFrame=0,accumulator=0;
+ let lastFrame=0,accumulator=0,animationFrameId=0;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function config(){
   const eventType=$('event-type').value,sharedVelocity=Number($('joined-velocity').value);
@@ -82,6 +82,7 @@
  }
  function resetState(){
   const c=config(),explosion=c.eventType==='explosion';
+  cancelFrame();
   Object.assign(state,{
    time:0,
    positionA:explosion?trackLength/2-cartLength/2:3.5,
@@ -94,23 +95,36 @@
   });
   accumulator=0;lastFrame=0;
   $('status').textContent='Ready';$('start').textContent='Start simulation';
-  $('pause').textContent='Pause';$('pause').disabled=true;
+  $('pause').textContent='Pause';$('pause').disabled=true;$('stop').disabled=true;
  }
  function reset(){resetState();render();}
+ function allObjectsAtRest(){return Math.abs(state.velocityA)<=restSpeed&&Math.abs(state.velocityB)<=restSpeed;}
+ function completeSimulation(message){
+  state.running=false;state.paused=false;state.complete=true;
+  $('pause').disabled=true;$('stop').disabled=true;$('start').textContent='Run again';
+  $('status').textContent=message;
+  cancelFrame();
+ }
  function start(){
   if(state.running){
-   if(state.paused){state.paused=false;$('pause').textContent='Pause';$('status').textContent=state.eventOccurred?'After the interaction':'In motion';}
+   if(state.paused){
+    state.paused=false;$('pause').textContent='Pause';
+    $('status').textContent=state.eventOccurred?'After the interaction':'In motion';
+    requestFrame();render();
+   }
    return;
   }
   if(state.complete)resetState();
   const c=config(),result=calculate();
   state.running=true;state.paused=false;state.complete=false;
-  $('start').textContent='Simulation running';$('pause').disabled=false;
+  $('start').textContent='Simulation running';$('pause').disabled=false;$('stop').disabled=false;
   if(c.eventType==='explosion'){
    state.preEventVelocityA=state.velocityA;state.preEventVelocityB=state.velocityB;
    state.eventResult=result;state.velocityA=result.finalVelocityA;state.velocityB=result.finalVelocityB;
    state.eventOccurred=true;state.flash=.45;$('status').textContent='Explosion · objects moving apart';
   }else $('status').textContent=c.velocityA>c.velocityB?'Approaching':'Moving apart · no collision';
+  if(allObjectsAtRest())completeSimulation('Objects at rest');
+  else requestFrame();
   render();
  }
  function step(delta){
@@ -168,9 +182,7 @@
     }else if(eventObject==='A')state.positionA=state.velocityA>0?maxEdge:minEdge;
     else state.positionB=state.velocityB>0?maxEdge:minEdge;
     if(!c.edgeRebound){
-     state.running=false;state.paused=false;state.complete=true;
-     $('pause').disabled=true;$('start').textContent='Run again';
-     $('status').textContent=state.eventOccurred?'Track edge reached':'No collision · track edge reached';
+     completeSimulation(state.eventOccurred?'Track edge reached':'No collision · track edge reached');
      break;
     }
     if(event==='joined-wall'){
@@ -182,11 +194,7 @@
   }
   state.flash=Math.max(0,state.flash-delta);
   state.edgeFlash=Math.max(0,state.edgeFlash-delta);
-  if(state.running&&state.time>=maxTime){
-   state.running=false;state.paused=false;state.complete=true;
-   $('pause').disabled=true;$('start').textContent='Run again';
-   $('status').textContent=state.eventOccurred?'Simulation time limit reached':'No collision · time limit reached';
-  }
+  if(state.running&&allObjectsAtRest())completeSimulation('Objects at rest');
  }
  function resize(){
   const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -248,7 +256,15 @@
   drawScene();updateLabels();updateLedger();
   $('start').disabled=state.running&&!state.paused;
   $('pause').disabled=!state.running;
+  $('stop').disabled=!state.running;
   $('pause').textContent=state.paused?'Resume':'Pause';
+ }
+ function cancelFrame(){
+  if(animationFrameId){cancelAnimationFrame(animationFrameId);animationFrameId=0;}
+  lastFrame=0;accumulator=0;
+ }
+ function requestFrame(){
+  if(state.running&&!state.paused&&!document.hidden&&!animationFrameId)animationFrameId=requestAnimationFrame(frame);
  }
  function onChange(){updateEventControls();reset();}
  ['mass-a','mass-b','velocity-a','velocity-b','joined-velocity','impulse','collision-type','edge-rebound'].forEach(id=>{
@@ -260,18 +276,22 @@
   if(!state.running)return;
   state.paused=!state.paused;
   $('status').textContent=state.paused?'Paused':state.eventOccurred?'After the interaction':'In motion';
-  lastFrame=0;accumulator=0;render();
+  cancelFrame();if(!state.paused)requestFrame();render();
  });
+ $('stop').addEventListener('click',()=>{if(state.running)completeSimulation('Stopped by user');render();});
  $('reset').addEventListener('click',reset);
- document.addEventListener('visibilitychange',()=>{lastFrame=0;accumulator=0;});
+ document.addEventListener('visibilitychange',()=>{
+  cancelFrame();if(!document.hidden)requestFrame();
+ });
  window.addEventListener('resize',render);
  function frame(now){
+  animationFrameId=0;
   if(lastFrame&&!state.paused&&!document.hidden&&state.running){
    accumulator+=Math.min((now-lastFrame)/1000,.1);
-   while(accumulator>=stepSize){step(stepSize);accumulator-=stepSize;}
+   while(accumulator>=stepSize&&state.running){step(stepSize);accumulator-=stepSize;}
   }
-  lastFrame=now;render();requestAnimationFrame(frame);
+  lastFrame=now;render();requestFrame();
  }
- updateEventControls();resetState();render();requestAnimationFrame(frame);
+ updateEventControls();resetState();render();
  window.momentumLab={state,config,calculate,start,step,reset};
 })();
