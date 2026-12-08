@@ -8,11 +8,12 @@ const assert=require('node:assert/strict');
   page.on('pageerror',error=>errors.push(error.message));
   const base=process.env.PLAYGROUND_URL||'http://127.0.0.1:4185/playground/';
   await page.goto(base+'still/');
-  assert.equal(await page.locator('.scene-choice').count(),4);
+  assert.equal(await page.locator('.scene-choice').count(),8);
   assert.equal(await page.locator('#play-toggle').textContent(),'▶ Play');
+  assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#status').textContent(),'Paused because your device prefers reduced motion.');
   const canvases=[];
-  for(const name of ['aurora','tide','orbit','bloom']){
+  for(const name of ['aurora','tide','orbit','bloom','clouds','rain','dunes','ink']){
    await page.locator('[data-scene="'+name+'"]').click();
    assert.equal(await page.locator('[data-scene="'+name+'"]').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#scene-title').textContent(),name[0].toUpperCase()+name.slice(1));
@@ -29,12 +30,23 @@ const assert=require('node:assert/strict');
   const paused=await page.evaluate(()=>stillroom.state.elapsed);
   await page.waitForTimeout(100);
   assert.equal(await page.evaluate(()=>stillroom.state.elapsed),paused);
-  await page.evaluate(()=>{document.documentElement.requestFullscreen=()=>Promise.reject(new Error('Denied'));});
+  await page.locator('#sound-toggle').click();
+  await page.waitForTimeout(100);
+  const soundOn=await page.evaluate(()=>stillroom.state.soundEnabled);
+  assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),String(soundOn));
+  if(soundOn){
+   await page.locator('[data-scene="rain"]').click();
+   await page.locator('#sound-toggle').click();
+   assert.equal(await page.evaluate(()=>stillroom.state.soundEnabled),false);
+  }
+  await page.evaluate(()=>{window.fullscreenTarget=null;document.getElementById('scene').requestFullscreen=()=>{window.fullscreenTarget='canvas';return Promise.reject(new Error('Denied'));};});
   await page.locator('#fullscreen-toggle').click();
   await page.waitForFunction(()=>document.body.classList.contains('immersive'));
-  assert(await page.locator('#exit-immersive').isVisible());
+  assert.equal(await page.evaluate(()=>window.fullscreenTarget),'canvas');
+  assert.equal(await page.locator('.controls').isVisible(),false);
+  assert.equal(await page.locator('.scene-caption').isVisible(),false);
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#exit-immersive').isVisible(),false);
+  assert.equal(await page.locator('.controls').isVisible(),true);
   await page.setViewportSize({width:390,height:844});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'artifacts/stillroom-mobile.png',fullPage:true});
@@ -45,6 +57,6 @@ const assert=require('node:assert/strict');
   await page.setViewportSize({width:390,height:844});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
-  console.log('PASS four distinct scenes, reduced-motion default, animation and pause, pace control, fullscreen fallback, mobile layout and homepage entry');
+  console.log('PASS eight scenes, reduced-motion default, animation and pause, pace and ambient sound controls, canvas-only fullscreen, Escape fallback, mobile layout and homepage entry');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

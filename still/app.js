@@ -1,21 +1,37 @@
 (()=>{
  'use strict';
- const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),sceneTitle=document.getElementById('scene-title'),status=document.getElementById('status'),playButton=document.getElementById('play-toggle'),speedSelect=document.getElementById('speed'),fullscreenButton=document.getElementById('fullscreen-toggle'),immersiveExit=document.getElementById('exit-immersive');
+ const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),sceneTitle=document.getElementById('scene-title'),status=document.getElementById('status'),playButton=document.getElementById('play-toggle'),speedSelect=document.getElementById('speed'),soundButton=document.getElementById('sound-toggle'),fullscreenButton=document.getElementById('fullscreen-toggle');
  const choices=[...document.querySelectorAll('.scene-choice')],reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- const names={aurora:'Aurora',tide:'Tide',orbit:'Orbit',bloom:'Bloom'};
+ const names={aurora:'Aurora',tide:'Tide',orbit:'Orbit',bloom:'Bloom',clouds:'Clouds',rain:'Rain',dunes:'Dunes',ink:'Ink'};
  const colors={
   aurora:{top:'#11182c',bottom:'#26394c',glow:'#70d7b4',violet:'#8178bb',star:'#e5e6db'},
   tide:{top:'#12202c',bottom:'#476671',glow:'#c0d8c8',violet:'#8ebbc0',star:'#f4e3bf'},
   orbit:{top:'#11172b',bottom:'#242844',glow:'#f0cc88',violet:'#a298dc',star:'#f4ead5'},
-  bloom:{top:'#282038',bottom:'#543848',glow:'#e7b5ca',violet:'#d29b82',star:'#f4dfb7'}
+  bloom:{top:'#282038',bottom:'#543848',glow:'#e7b5ca',violet:'#d29b82',star:'#f4dfb7'},
+  clouds:{top:'#35445f',bottom:'#d28f7a',glow:'#f8d7aa',violet:'#b49bc4',star:'#fff0d6'},
+  rain:{top:'#12202a',bottom:'#304c55',glow:'#a6d0cc',violet:'#688f9b',star:'#e0e9dd'},
+  dunes:{top:'#45405b',bottom:'#d98d69',glow:'#ffe1a8',violet:'#bf7e68',star:'#fff0d1'},
+  ink:{top:'#181b30',bottom:'#34304b',glow:'#d47eaa',violet:'#72c6b7',star:'#edc58b'}
  };
- let scene='aurora',playing=!reducedMotion.matches,speed=1,elapsed=0,lastTime=0,frame=0,width=0,height=0,dpr=1,stars=[];
+ const soundProfiles={
+  aurora:{first:110,second:164.81,noise:0,cutoff:420},
+  tide:{first:82.41,second:110,noise:.09,cutoff:480},
+  orbit:{first:55,second:82.41,noise:.015,cutoff:300},
+  bloom:{first:130.81,second:196,noise:.015,cutoff:650},
+  clouds:{first:98,second:146.83,noise:.035,cutoff:330},
+  rain:{first:146.83,second:174.61,noise:.1,cutoff:900},
+  dunes:{first:110,second:138.59,noise:.06,cutoff:260},
+  ink:{first:130.81,second:155.56,noise:.025,cutoff:560}
+ };
+ let scene='aurora',playing=!reducedMotion.matches,speed=1,elapsed=0,lastTime=0,frame=0,width=0,height=0,dpr=1,stars=[],raindrops=[];
+ let soundEnabled=false,audioContext=null,masterGain=null,toneOscillators=[],noiseGain=null,noiseFilter=null;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function resize(){
   const rect=canvas.getBoundingClientRect();
   width=Math.max(1,rect.width);height=Math.max(1,rect.height);dpr=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   let seed=8147;stars=Array.from({length:Math.round(width*height/7500)},()=>{seed=(seed*16807)%2147483647;const x=seed/2147483647;seed=(seed*16807)%2147483647;const y=seed/2147483647;return{x:x*width,y:y*height*.72,r:.5+(seed%100)/300};});
+  let dropSeed=3917;raindrops=Array.from({length:240},()=>{dropSeed=(dropSeed*16807)%2147483647;const x=dropSeed/2147483647;dropSeed=(dropSeed*16807)%2147483647;const y=dropSeed/2147483647;dropSeed=(dropSeed*16807)%2147483647;return{x,y,speed:45+(dropSeed%80),length:5+(dropSeed%8)};});
   draw(elapsed);
  }
  function background(palette){
@@ -81,8 +97,100 @@
   }
   const center=ctx.createRadialGradient(x-base*.03,y-base*.03,1,x,y,base*.3);center.addColorStop(0,p.star);center.addColorStop(.5,p.glow);center.addColorStop(1,p.violet);ctx.fillStyle=center;ctx.beginPath();ctx.arc(x,y,base*.29,0,Math.PI*2);ctx.fill();
  }
- function draw(t){if(!width||!height)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);const palette=colors[scene];if(scene==='aurora')aurora(t,palette);else if(scene==='tide')tide(t,palette);else if(scene==='orbit')orbit(t,palette);else bloom(t,palette);}
+ function clouds(t,p){
+  background(p);
+  const sx=width*.72,sy=height*.45,sr=Math.min(width,height)*.12,halo=ctx.createRadialGradient(sx,sy,1,sx,sy,sr*3.2);
+  halo.addColorStop(0,p.glow+'aa');halo.addColorStop(.35,p.glow+'42');halo.addColorStop(1,p.glow+'00');ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
+  for(let layer=0;layer<7;layer++){
+   const base=height*(.45+layer*.075),amp=height*(.035+layer*.004),step=width/36,phase=t*(layer%2?.025:-.018)+layer*.85;
+   ctx.beginPath();ctx.moveTo(0,height);
+   for(let x=0;x<=width+step;x+=step){const y=base+Math.sin(x/width*5+phase)*amp+Math.sin(x/width*2.7-phase*.7)*amp*.35;ctx.lineTo(x,y);}
+   ctx.lineTo(width,height);ctx.closePath();
+   const g=ctx.createLinearGradient(0,base-amp,0,height);g.addColorStop(0,layer%2?p.violet+'28':p.glow+'40');g.addColorStop(.55,layer%2?p.glow+'48':p.star+'35');g.addColorStop(1,p.violet+'00');ctx.fillStyle=g;ctx.fill();
+  }
+ }
+ function rain(t,p){
+  background(p);
+  const glow=ctx.createRadialGradient(width*.52,height*.5,1,width*.52,height*.5,height*.75);glow.addColorStop(0,p.glow+'20');glow.addColorStop(1,p.glow+'00');ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+  ctx.beginPath();ctx.moveTo(0,height*.68);
+  for(let x=0;x<=width+width/32;x+=width/32)ctx.lineTo(x,height*.68+Math.sin(x/width*5)*height*.025);
+  ctx.lineTo(width,height);ctx.lineTo(0,height);ctx.closePath();ctx.fillStyle='#13262f88';ctx.fill();
+  ctx.beginPath();
+  for(const drop of raindrops){const x=(drop.x*width+t*drop.speed)%(width+20)-10,y=(drop.y*height+t*drop.speed*1.25)%(height+30)-15;if(y<height*.72){ctx.moveTo(x,y);ctx.lineTo(x-2,y+drop.length);}}
+  ctx.strokeStyle=p.glow+'43';ctx.lineWidth=1;ctx.stroke();
+  for(let i=0;i<8;i++){
+   const phase=(t*.075+i/8)%1,x=width*(.12+(i*37%83)/100),y=height*(.76+(i%3)*.07),radius=phase*height*.09;
+   ctx.beginPath();ctx.ellipse(x,y,radius*1.7,radius*.48,0,0,Math.PI*2);ctx.strokeStyle=p.star+Math.round((1-phase)*38).toString(16).padStart(2,'0');ctx.lineWidth=1;ctx.stroke();
+  }
+ }
+ function dunes(t,p){
+  background(p);
+  const sx=width*.68,sy=height*.28,sr=Math.min(width,height)*.11,sun=ctx.createRadialGradient(sx,sy,1,sx,sy,sr*2.8);
+  sun.addColorStop(0,p.star+'ef');sun.addColorStop(.32,p.glow+'78');sun.addColorStop(1,p.glow+'00');ctx.fillStyle=sun;ctx.fillRect(0,0,width,height);
+  for(let layer=0;layer<6;layer++){
+   const base=height*(.52+layer*.075),amp=height*(.055+layer*.006),step=width/36,phase=t*(.022+layer*.004)+layer*.75;
+   ctx.beginPath();ctx.moveTo(0,height);
+   for(let x=0;x<=width+step;x+=step){const y=base+Math.sin(x/width*4.2+phase)*amp+Math.sin(x/width*2.1-phase*.55)*amp*.22;ctx.lineTo(x,y);}
+   ctx.lineTo(width,height);ctx.closePath();
+   const g=ctx.createLinearGradient(0,base-amp,0,height);g.addColorStop(0,layer%2?p.glow+'ad':p.violet+'c2');g.addColorStop(1,layer%2?p.violet+'d8':p.glow+'96');ctx.fillStyle=g;ctx.fill();
+  }
+ }
+ function inkBlob(x,y,r,t,phase,p){
+  ctx.save();ctx.translate(x,y);
+  const g=ctx.createRadialGradient(-r*.32,-r*.4,1,0,0,r*1.2);g.addColorStop(0,p.star+'cc');g.addColorStop(.35,p.glow+'c8');g.addColorStop(1,p.violet+'00');
+  ctx.beginPath();
+  for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,edge=r*(.83+.11*Math.sin(a*3+t*.09+phase)+.055*Math.cos(a*5-t*.07+phase));const px=Math.cos(a)*edge,py=Math.sin(a)*edge;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.restore();
+ }
+ function ink(t,p){
+  background(p);
+  const x1=width*(.34+Math.sin(t*.075)*.045),y1=height*(.48+Math.cos(t*.06)*.035),x2=width*(.66+Math.cos(t*.055)*.04),y2=height*(.53+Math.sin(t*.07)*.04);
+  ctx.globalCompositeOperation='screen';
+  inkBlob(x1,y1,Math.min(width,height)*.29,t,0,p);inkBlob(x2,y2,Math.min(width,height)*.26,t,2.1,p);
+  inkBlob(width*(.5+Math.sin(t*.045)*.06),height*.34,Math.min(width,height)*.2,t,4.2,p);
+  ctx.globalCompositeOperation='source-over';
+ }
+ function draw(t){if(!width||!height)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);const palette=colors[scene];if(scene==='aurora')aurora(t,palette);else if(scene==='tide')tide(t,palette);else if(scene==='orbit')orbit(t,palette);else if(scene==='bloom')bloom(t,palette);else if(scene==='clouds')clouds(t,palette);else if(scene==='rain')rain(t,palette);else if(scene==='dunes')dunes(t,palette);else ink(t,palette);}
  function tick(now){if(!playing||document.hidden){lastTime=0;return;}const dt=lastTime?clamp((now-lastTime)/1000,0,.05):0;lastTime=now;elapsed+=dt*speed;draw(elapsed);frame=requestAnimationFrame(tick);}
+ function configureSound(){
+  const profile=soundProfiles[scene],now=audioContext.currentTime;
+  toneOscillators[0].frequency.setTargetAtTime(profile.first,now,.8);
+  toneOscillators[1].frequency.setTargetAtTime(profile.second,now,.8);
+  noiseGain.gain.setTargetAtTime(profile.noise,now,.8);
+  noiseFilter.frequency.setTargetAtTime(profile.cutoff,now,.8);
+ }
+ function createAudio(){
+  const AudioContextConstructor=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextConstructor)throw new Error('Ambient sound is not supported in this browser.');
+  audioContext=new AudioContextConstructor();
+  masterGain=audioContext.createGain();masterGain.gain.value=0;masterGain.connect(audioContext.destination);
+  toneOscillators=[];
+  for(let i=0;i<2;i++){
+   const oscillator=audioContext.createOscillator(),level=audioContext.createGain();
+   oscillator.type='sine';level.gain.value=i===0?.19:.14;oscillator.connect(level);level.connect(masterGain);oscillator.start();toneOscillators.push(oscillator);
+  }
+  noiseFilter=audioContext.createBiquadFilter();noiseFilter.type='lowpass';noiseFilter.frequency.value=400;
+  noiseGain=audioContext.createGain();noiseGain.gain.value=0;noiseGain.connect(masterGain);
+  const buffer=audioContext.createBuffer(1,audioContext.sampleRate*2,audioContext.sampleRate),samples=buffer.getChannelData(0);let seed=2417;
+  for(let i=0;i<samples.length;i++){seed=(seed*16807)%2147483647;samples[i]=(seed/2147483647)*2-1;}
+  const noise=audioContext.createBufferSource();noise.buffer=buffer;noise.loop=true;noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noise.start();
+  const slowDrift=audioContext.createOscillator(),filterDepth=audioContext.createGain();slowDrift.frequency.value=.065;filterDepth.gain.value=70;slowDrift.connect(filterDepth);filterDepth.connect(noiseFilter.frequency);slowDrift.start();
+ }
+ function updateSoundButton(){soundButton.setAttribute('aria-pressed',String(soundEnabled));soundButton.innerHTML=soundEnabled?'<span aria-hidden="true">♪</span> Sound on':'<span aria-hidden="true">♪</span> Sound off';}
+ async function toggleSound(){
+  if(soundEnabled){
+   soundEnabled=false;updateSoundButton();masterGain.gain.setTargetAtTime(0,audioContext.currentTime,.25);status.textContent='Ambient sound is off.';
+   window.setTimeout(async()=>{if(!soundEnabled&&audioContext&&audioContext.state==='running'){try{await audioContext.suspend();}catch(error){status.textContent='Ambient sound could not be paused.';}}},900);
+   return;
+  }
+  try{
+   if(!audioContext)createAudio();
+   await audioContext.resume();configureSound();masterGain.gain.setTargetAtTime(.12,audioContext.currentTime,.8);soundEnabled=true;updateSoundButton();
+   status.textContent='Soft '+names[scene].toLowerCase()+' ambience is on.';
+  }catch(error){
+   soundEnabled=false;updateSoundButton();status.textContent=error instanceof Error?error.message:'Ambient sound could not start.';
+  }
+ }
  function setPlaying(next,message){
   playing=next;playButton.setAttribute('aria-pressed',String(playing));playButton.innerHTML=playing?'<span aria-hidden="true">Ⅱ</span> Pause':'<span aria-hidden="true">▶</span> Play';
   cancelAnimationFrame(frame);lastTime=0;
@@ -90,25 +198,29 @@
   else{draw(elapsed);status.textContent=message||names[scene]+' is paused.';}
  }
  function selectScene(next){
-  scene=next;sceneTitle.textContent=names[scene];choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scene===scene)));draw(elapsed);
+  scene=next;sceneTitle.textContent=names[scene];canvas.setAttribute('aria-label',names[scene]+' ambient animation');choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scene===scene)));if(soundEnabled)configureSound();draw(elapsed);
   status.textContent=names[scene]+' selected'+(playing?' · moving gently.':' · paused.');
  }
- function setImmersive(active){const wasImmersive=document.body.classList.contains('immersive');document.body.classList.toggle('immersive',active);immersiveExit.hidden=!active;fullscreenButton.textContent=active?'Exit full view':'Full screen ↗';if(active)immersiveExit.focus({preventScroll:true});else if(wasImmersive){fullscreenButton.focus({preventScroll:true});status.textContent='Returned to the scene controls.';}}
+ function setImmersive(active){const wasImmersive=document.body.classList.contains('immersive');document.body.classList.toggle('immersive',active);if(active)status.textContent='Immersive view. Press Escape to return.';else if(wasImmersive){fullscreenButton.focus({preventScroll:true});status.textContent='Returned to the scene controls.';}resize();}
  async function toggleFullscreen(){
-  if(document.fullscreenElement){try{await document.exitFullscreen();}catch(error){status.textContent='Fullscreen could not close. Press Escape to leave it.';}return;}
-  if(!document.documentElement.requestFullscreen){setImmersive(true);status.textContent='Fullscreen is unavailable; immersive view is active.';return;}
-  try{await document.documentElement.requestFullscreen();}catch(error){setImmersive(true);status.textContent='Fullscreen could not open; immersive view is active.';}
+  if(document.fullscreenElement===canvas){try{await document.exitFullscreen();}catch(error){status.textContent='Fullscreen could not close. Press Escape to leave it.';}return;}
+  if(typeof canvas.requestFullscreen!=='function'){setImmersive(true);return;}
+  try{await canvas.requestFullscreen();}catch(error){setImmersive(true);status.textContent='Fullscreen could not open; immersive view is active.';}
  }
  choices.forEach(button=>button.addEventListener('click',()=>selectScene(button.dataset.scene)));
  playButton.addEventListener('click',()=>setPlaying(!playing));
  speedSelect.addEventListener('change',()=>{speed=Number(speedSelect.value);status.textContent='Pace set to '+speedSelect.options[speedSelect.selectedIndex].text.toLowerCase()+'.';});
+ soundButton.addEventListener('click',()=>{void toggleSound();});
  fullscreenButton.addEventListener('click',()=>toggleFullscreen());
- immersiveExit.addEventListener('click',()=>setImmersive(false));
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('immersive')){event.preventDefault();setImmersive(false);}});
- document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){setImmersive(false);fullscreenButton.textContent='Exit full screen';}else if(!document.body.classList.contains('immersive'))fullscreenButton.textContent='Full screen ↗';});
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  if(document.fullscreenElement===canvas){event.preventDefault();document.exitFullscreen().catch(()=>{if(document.fullscreenElement===canvas)status.textContent='Fullscreen could not close. Press Escape to leave it.';});}
+  else if(document.body.classList.contains('immersive')){event.preventDefault();setImmersive(false);}
+ });
+ document.addEventListener('fullscreenchange',()=>{fullscreenButton.textContent=document.fullscreenElement===canvas?'Exit full screen':'Full screen ↗';resize();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);lastTime=0;}else if(playing){lastTime=0;frame=requestAnimationFrame(tick);}});
  reducedMotion.addEventListener?.('change',event=>{if(event.matches&&playing)setPlaying(false,'Paused because your device prefers reduced motion.');});
  new ResizeObserver(resize).observe(canvas);
  resize();setPlaying(playing,playing?'Aurora is moving gently.':'Paused because your device prefers reduced motion.');
- window.stillroom={selectScene,setPlaying,get state(){return{scene,playing,speed,elapsed};}};
+ window.stillroom={selectScene,setPlaying,toggleSound,get state(){return{scene,playing,speed,elapsed,soundEnabled};}};
 })();

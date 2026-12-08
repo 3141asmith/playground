@@ -7,14 +7,14 @@
   <meta name="description" content="A quiet collection of slow, ambient screensaver scenes.">
   <title>Stillroom | Ambient screensavers</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="back-link" href="../" aria-label="Back to Playground">← <span>playground.</span></a>
     <p class="eyebrow">A QUIET PLACE TO PAUSE</p>
-    <span class="sound-note">VISUALS ONLY · NO SOUND</span>
+    <span class="sound-note">OPTIONAL AMBIENCE · OFF BY DEFAULT</span>
   </header>
   <main>
     <section class="intro" aria-labelledby="page-title">
@@ -22,15 +22,14 @@
         <p class="eyebrow">STILLROOM / AMBIENT SCENES</p>
         <h1 id="page-title">Let the moment<br><em>settle.</em></h1>
       </div>
-      <p class="intro-copy">A small collection of slow, gentle animations. Choose a scene, find a comfortable pace, and leave it running in the background.</p>
+      <p class="intro-copy">A small collection of slow, gentle animations. Choose a scene, find a comfortable pace, and add locally generated ambient sound when you want it.</p>
     </section>
     <section class="studio" aria-label="Animated screensaver">
-      <canvas id="scene" aria-hidden="true"></canvas>
+      <canvas id="scene" role="img" aria-label="Aurora ambient animation"></canvas>
       <div class="scene-caption">
         <span class="live-dot" aria-hidden="true"></span>
         <div><p class="eyebrow">NOW UNFOLDING</p><h2 id="scene-title" aria-live="polite">Aurora</h2></div>
       </div>
-      <button class="immersive-exit" id="exit-immersive" type="button" hidden>Exit full view</button>
     </section>
     <section class="controls" aria-label="Scene controls">
       <div class="scene-picker" role="group" aria-label="Choose a scene">
@@ -38,6 +37,10 @@
         <button class="scene-choice" type="button" data-scene="tide" aria-pressed="false"><span class="scene-icon icon-tide" aria-hidden="true"></span><span><strong>Tide</strong><small>Lines in motion</small></span></button>
         <button class="scene-choice" type="button" data-scene="orbit" aria-pressed="false"><span class="scene-icon icon-orbit" aria-hidden="true"></span><span><strong>Orbit</strong><small>Slow celestial dance</small></span></button>
         <button class="scene-choice" type="button" data-scene="bloom" aria-pressed="false"><span class="scene-icon icon-bloom" aria-hidden="true"></span><span><strong>Bloom</strong><small>A turning flower</small></span></button>
+        <button class="scene-choice" type="button" data-scene="clouds" aria-pressed="false"><span class="scene-icon icon-clouds" aria-hidden="true"></span><span><strong>Clouds</strong><small>Layers at dusk</small></span></button>
+        <button class="scene-choice" type="button" data-scene="rain" aria-pressed="false"><span class="scene-icon icon-rain" aria-hidden="true"></span><span><strong>Rain</strong><small>Soft falling rain</small></span></button>
+        <button class="scene-choice" type="button" data-scene="dunes" aria-pressed="false"><span class="scene-icon icon-dunes" aria-hidden="true"></span><span><strong>Dunes</strong><small>Quiet desert light</small></span></button>
+        <button class="scene-choice" type="button" data-scene="ink" aria-pressed="false"><span class="scene-icon icon-ink" aria-hidden="true"></span><span><strong>Ink</strong><small>Drifting pigments</small></span></button>
       </div>
       <div class="toolbar">
         <button id="play-toggle" class="play-toggle" type="button" aria-pressed="true"><span aria-hidden="true">Ⅱ</span> Pause</button>
@@ -49,11 +52,12 @@
             <option value="1.5">A little quicker</option>
           </select>
         </label>
+        <button id="sound-toggle" type="button" aria-pressed="false"><span aria-hidden="true">♪</span> Sound off</button>
         <button id="fullscreen-toggle" type="button">Full screen <span aria-hidden="true">↗</span></button>
       </div>
     </section>
     <p id="status" class="status" role="status" aria-live="polite">Aurora is moving gently.</p>
   </main>
-  <footer><span>Take a breath, if you like.</span><span>Ambient visuals only · no audio or health claims</span></footer>
+  <footer><span>Take a breath, if you like.</span><span>Optional sound is generated locally · no external audio</span></footer>
 </body>
 </html>
