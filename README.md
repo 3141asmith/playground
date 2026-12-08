@@ -150,7 +150,7 @@ Expected address for 3141asmith: https://3141asmith.github.io/playground/
 
 ## Add projects
 
-Add another project card in `index.html`. Link to a hosted project or add its static files in a new subdirectory and use a relative link. Update the visible project count too.
+Add another project card in `index.html`. Link to a hosted project or add its static files in a new subdirectory and use a relative link. Update the visible project count too. For a project stored in this repository, add its directory to the staging copy in `.github/workflows/pages.yml` and add a staged-file check there so GitHub Pages publishes it.
 
 ## Refresh bundled projects
 
