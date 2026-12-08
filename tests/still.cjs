@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#scene-title').textContent(),name[0].toUpperCase()+name.slice(1));
    canvases.push(await page.locator('#scene').evaluate(canvas=>canvas.toDataURL()));
   }
-  assert.equal(new Set(canvases).size,4);
+  assert.equal(new Set(canvases).size,8);
   await page.locator('#play-toggle').click();
   await page.waitForTimeout(120);
   assert.equal(await page.locator('#play-toggle').textContent(),'Ⅱ Pause');
@@ -35,7 +35,9 @@ const assert=require('node:assert/strict');
   const soundOn=await page.evaluate(()=>stillroom.state.soundEnabled);
   assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),String(soundOn));
   if(soundOn){
+   assert.match(await page.locator('#status').textContent(),/resonant liquid tones ambience is on/);
    await page.locator('[data-scene="rain"]').click();
+   assert.match(await page.locator('#status').textContent(),/gentle rainfall ambience/);
    await page.locator('#sound-toggle').click();
    assert.equal(await page.evaluate(()=>stillroom.state.soundEnabled),false);
   }

@@ -2,7 +2,7 @@
 
 ## Stillroom ambient screensavers
 
-Open `still/` for eight quiet animations: aurora, tide, orbit, bloom, clouds, rain, dunes and ink. Choose a scene, pause or resume it, adjust its pace, and request fullscreen; fullscreen contains only the animation, and Escape exits it. Optional, locally generated tones and filtered noise start only when enabled. No audio files or external services are used. Animation pauses when hidden and starts paused when reduced motion is requested. These are ambient visuals, not medical or therapeutic treatment. `node tests/still.cjs` checks scene selection, playback, speed, reduced motion, sound controls, fullscreen and the homepage link.
+Open `still/` for eight quiet animations: aurora, tide, orbit, bloom, clouds, rain, dunes and ink. Choose a scene, pause or resume it, adjust its pace, and request fullscreen; fullscreen contains only the animation, and Escape exits it. Optional, locally generated tones and filtered noise start only when enabled, with a distinct sound profile for each scene that changes as you switch scenes. No audio files or external services are used. Animation pauses when hidden and starts paused when reduced motion is requested. These are ambient visuals, not medical or therapeutic treatment. `node tests/still.cjs` checks scene selection, playback, speed, reduced motion, sound controls, fullscreen and the homepage link.
 
 ## School days
 
