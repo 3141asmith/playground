@@ -5,6 +5,17 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'}),errors=[];
+  await page.addInitScript(()=>{
+   const AudioContextConstructor=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContextConstructor)return;
+   window.stillroomToneFrequencies=[];
+   const createOscillator=AudioContextConstructor.prototype.createOscillator;
+   AudioContextConstructor.prototype.createOscillator=function(){
+    const oscillator=createOscillator.call(this),schedule=oscillator.frequency.setTargetAtTime.bind(oscillator.frequency);
+    oscillator.frequency.setTargetAtTime=(value,...args)=>{window.stillroomToneFrequencies.push(value);return schedule(value,...args);};
+    return oscillator;
+   };
+  });
   page.on('pageerror',error=>errors.push(error.message));
   const base=process.env.PLAYGROUND_URL||'http://127.0.0.1:4185/playground/';
   await page.goto(base+'still/');
@@ -12,6 +23,8 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#play-toggle').textContent(),'▶ Play');
   assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#status').textContent(),'Paused because your device prefers reduced motion.');
+  assert.equal(await page.evaluate(()=>stillroom.state.speed),1.2);
+  assert.deepEqual(await page.locator('#speed option').evaluateAll(options=>options.map(option=>Number(option.value))),[.42,.78,1.2,1.8]);
   const canvases=[];
   for(const name of ['aurora','tide','orbit','bloom','clouds','rain','dunes','ink']){
    await page.locator('[data-scene="'+name+'"]').click();
@@ -24,8 +37,8 @@ const assert=require('node:assert/strict');
   await page.waitForTimeout(120);
   assert.equal(await page.locator('#play-toggle').textContent(),'Ⅱ Pause');
   assert(await page.evaluate(()=>stillroom.state.elapsed>0));
-  await page.locator('#speed').selectOption('0.35');
-  assert.equal(await page.evaluate(()=>stillroom.state.speed),.35);
+  await page.locator('#speed').selectOption('0.42');
+  assert.equal(await page.evaluate(()=>stillroom.state.speed),.42);
   await page.locator('#play-toggle').click();
   const paused=await page.evaluate(()=>stillroom.state.elapsed);
   await page.waitForTimeout(100);
@@ -36,6 +49,8 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),String(soundOn));
   if(soundOn){
    assert.match(await page.locator('#status').textContent(),/resonant liquid tones ambience is on/);
+   await page.waitForTimeout(4100);
+   assert((await page.evaluate(()=>window.stillroomToneFrequencies)).includes(392));
    await page.locator('[data-scene="rain"]').click();
    assert.match(await page.locator('#status').textContent(),/gentle rainfall ambience/);
    await page.locator('#sound-toggle').click();
