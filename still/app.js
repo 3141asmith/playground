@@ -14,17 +14,17 @@
   ink:{top:'#181b30',bottom:'#34304b',glow:'#d47eaa',violet:'#72c6b7',star:'#edc58b'}
  };
  const soundProfiles={
-  aurora:{tones:[174.61,261.63,349.23],melody:[349.23,392,440,523.25,587.33,523.25],noteInterval:4400,melodyLevel:.38,description:'airy, slow-moving tones',noise:0,depth:0,cutoff:1500,highpass:750,filter:'lowpass',rate:.035,filterDrift:0,vibrato:.35,pitchRate:.03},
-  tide:{tones:[73.42,110,146.83],melody:[293.66,349.23,392,440,392,349.23],noteInterval:4200,melodyLevel:.34,description:'a soft surf-like wash',noise:.11,depth:.085,cutoff:560,highpass:90,filter:'lowpass',rate:.08,filterDrift:90,vibrato:.06,pitchRate:.06},
-  orbit:{tones:[55,82.41,220],melody:[329.63,440,523.25,493.88,440,329.63],noteInterval:4800,melodyLevel:.3,description:'low, distant harmonics',noise:0,depth:0,cutoff:900,highpass:300,filter:'lowpass',rate:.025,filterDrift:0,vibrato:.02,pitchRate:.018},
-  bloom:{tones:[130.81,196,261.63],melody:[392,523.25,659.25,783.99,659.25,523.25],noteInterval:3600,melodyLevel:.34,description:'warm, mellow chords',noise:.01,depth:.003,cutoff:750,highpass:400,filter:'lowpass',rate:.05,filterDrift:18,vibrato:.04,pitchRate:.035},
-  clouds:{tones:[87.31,130.81,174.61],melody:[349.23,392,440,523.25,440,392],noteInterval:5000,melodyLevel:.31,description:'quiet, airy wind',noise:.05,depth:.04,cutoff:360,highpass:75,filter:'lowpass',rate:.045,filterDrift:55,vibrato:.025,pitchRate:.03},
-  rain:{tones:[146.83,220,293.66],melody:[293.66,440,587.33,698.46,659.25,587.33],noteInterval:3400,melodyLevel:.28,description:'gentle rainfall',noise:.1,depth:.024,cutoff:2600,highpass:620,filter:'lowpass',rate:.34,filterDrift:240,vibrato:.015,pitchRate:.4},
-  dunes:{tones:[65.41,98,130.81],melody:[261.63,329.63,392,440,392,329.63],noteInterval:5200,melodyLevel:.32,description:'low desert wind',noise:.07,depth:.052,cutoff:250,highpass:65,filter:'lowpass',rate:.03,filterDrift:45,vibrato:.02,pitchRate:.02},
-  ink:{tones:[98,146.83,196],melody:[293.66,392,493.88,587.33,493.88,392],noteInterval:3900,melodyLevel:.3,description:'resonant liquid tones',noise:.055,depth:.034,cutoff:520,highpass:150,filter:'bandpass',rate:.16,filterDrift:180,vibrato:.16,pitchRate:.14}
+  aurora:{description:'a faint high wind',noise:.035,depth:.014,cutoff:1100,highpass:360,filter:'lowpass',rate:.035,filterDrift:130},
+  tide:{description:'soft surf and distant waves',noise:.11,depth:.085,cutoff:560,highpass:90,filter:'lowpass',rate:.08,filterDrift:90},
+  orbit:{description:'a distant airy hush',noise:.022,depth:.008,cutoff:720,highpass:180,filter:'lowpass',rate:.025,filterDrift:55},
+  bloom:{description:'a soft leafy rustle',noise:.018,depth:.008,cutoff:750,highpass:220,filter:'lowpass',rate:.05,filterDrift:35},
+  clouds:{description:'quiet, airy wind',noise:.05,depth:.04,cutoff:360,highpass:75,filter:'lowpass',rate:.045,filterDrift:55},
+  rain:{description:'gentle rainfall',noise:.1,depth:.024,cutoff:2600,highpass:620,filter:'lowpass',rate:.34,filterDrift:240},
+  dunes:{description:'low desert wind',noise:.07,depth:.052,cutoff:250,highpass:65,filter:'lowpass',rate:.03,filterDrift:45},
+  ink:{description:'soft, flowing water',noise:.055,depth:.034,cutoff:520,highpass:150,filter:'bandpass',rate:.16,filterDrift:180}
  };
  let scene='aurora',playing=!reducedMotion.matches,speed=1.2,elapsed=0,lastTime=0,frame=0,width=0,height=0,dpr=1,stars=[],raindrops=[];
- let soundEnabled=false,audioContext=null,masterGain=null,toneOscillators=[],toneVibrato=[],melodyOscillator=null,melodyGain=null,melodyTimer=null,melodyIndex=0,noiseGain=null,noiseFilter=null,noiseHighpass=null,noiseModDepth=null,noiseSwell=null,pitchDrift=null,filterDrift=null;
+ let soundEnabled=false,audioContext=null,masterGain=null,noiseGain=null,noiseFilter=null,noiseHighpass=null,noiseModDepth=null,noiseSwell=null,filterDrift=null;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function resize(){
   const rect=canvas.getBoundingClientRect();
@@ -154,11 +154,6 @@
  function tick(now){if(!playing||document.hidden){lastTime=0;return;}const dt=lastTime?clamp((now-lastTime)/1000,0,.05):0;lastTime=now;elapsed+=dt*speed;draw(elapsed);frame=requestAnimationFrame(tick);}
  function configureSound(){
   const profile=soundProfiles[scene],now=audioContext.currentTime;
-  for(let i=0;i<toneOscillators.length;i++){
-   toneOscillators[i].frequency.setTargetAtTime(profile.tones[i],now,.8);
-   toneVibrato[i].gain.setTargetAtTime(profile.vibrato/(i+1),now,.8);
-  }
-  pitchDrift.frequency.setTargetAtTime(profile.pitchRate,now,.8);
   noiseFilter.type=profile.filter;
   noiseGain.gain.setTargetAtTime(profile.noise,now,.8);
   noiseFilter.frequency.setTargetAtTime(profile.cutoff,now,.8);
@@ -173,17 +168,6 @@
   if(!AudioContextConstructor)throw new Error('Ambient sound is not supported in this browser.');
   audioContext=new AudioContextConstructor();
   masterGain=audioContext.createGain();masterGain.gain.value=0;masterGain.connect(audioContext.destination);
-  toneOscillators=[];toneVibrato=[];
-  pitchDrift=audioContext.createOscillator();pitchDrift.frequency.value=.055;
-  for(let i=0;i<3;i++){
-   const oscillator=audioContext.createOscillator(),level=audioContext.createGain(),vibrato=audioContext.createGain();
-   oscillator.type='sine';level.gain.value=[.12,.09,.045][i];oscillator.connect(level);level.connect(masterGain);
-   pitchDrift.connect(vibrato);vibrato.gain.value=0;vibrato.connect(oscillator.frequency);
-   oscillator.start();toneOscillators.push(oscillator);toneVibrato.push(vibrato);
-  }
-  pitchDrift.start();
-  melodyOscillator=audioContext.createOscillator();melodyOscillator.type='sine';melodyOscillator.frequency.value=440;
-  melodyGain=audioContext.createGain();melodyGain.gain.value=0;melodyOscillator.connect(melodyGain);melodyGain.connect(masterGain);melodyOscillator.start();
   noiseFilter=audioContext.createBiquadFilter();noiseFilter.type='lowpass';noiseFilter.frequency.value=400;
   noiseHighpass=audioContext.createBiquadFilter();noiseHighpass.type='highpass';noiseHighpass.frequency.value=80;noiseFilter.connect(noiseHighpass);
   noiseGain=audioContext.createGain();noiseGain.gain.value=0;noiseGain.connect(masterGain);
@@ -194,29 +178,16 @@
   noiseSwell=audioContext.createOscillator();noiseSwell.frequency.value=.08;noiseModDepth=audioContext.createGain();noiseModDepth.gain.value=0;noiseSwell.connect(noiseModDepth);noiseModDepth.connect(noiseGain.gain);noiseSwell.start();
   const slowDrift=audioContext.createOscillator();slowDrift.frequency.value=.05;filterDrift=audioContext.createGain();filterDrift.gain.value=0;slowDrift.connect(filterDrift);filterDrift.connect(noiseFilter.frequency);slowDrift.start();
  }
- function playMelodyNote(){
-  if(!soundEnabled)return;
-  const profile=soundProfiles[scene],now=audioContext.currentTime;
-  melodyOscillator.frequency.setTargetAtTime(profile.melody[melodyIndex%profile.melody.length],now,.35);
-  melodyGain.gain.cancelScheduledValues(now);
-  melodyGain.gain.setTargetAtTime(profile.melodyLevel,now,.12);
-  melodyGain.gain.setTargetAtTime(0,now+1.25,.55);
-  melodyIndex++;
-  melodyTimer=window.setTimeout(playMelodyNote,profile.noteInterval);
- }
- function startMelody(){
-  window.clearTimeout(melodyTimer);melodyIndex=0;playMelodyNote();
- }
  function updateSoundButton(){soundButton.setAttribute('aria-pressed',String(soundEnabled));soundButton.innerHTML=soundEnabled?'<span aria-hidden="true">♪</span> Sound on':'<span aria-hidden="true">♪</span> Sound off';}
  async function toggleSound(){
   if(soundEnabled){
-   soundEnabled=false;window.clearTimeout(melodyTimer);melodyGain.gain.setTargetAtTime(0,audioContext.currentTime,.25);updateSoundButton();masterGain.gain.setTargetAtTime(0,audioContext.currentTime,.25);status.textContent='Ambient sound is off.';
+   soundEnabled=false;updateSoundButton();masterGain.gain.setTargetAtTime(0,audioContext.currentTime,.25);status.textContent='Ambient sound is off.';
    window.setTimeout(async()=>{if(!soundEnabled&&audioContext&&audioContext.state==='running'){try{await audioContext.suspend();}catch(error){status.textContent='Ambient sound could not be paused.';}}},900);
    return;
   }
   try{
    if(!audioContext)createAudio();
-   await audioContext.resume();configureSound();masterGain.gain.setTargetAtTime(.12,audioContext.currentTime,.8);soundEnabled=true;startMelody();updateSoundButton();
+   await audioContext.resume();configureSound();masterGain.gain.setTargetAtTime(.12,audioContext.currentTime,.8);soundEnabled=true;updateSoundButton();
    status.textContent=soundProfiles[scene].description+' ambience is on.';
   }catch(error){
    soundEnabled=false;updateSoundButton();status.textContent=error instanceof Error?error.message:'Ambient sound could not start.';
@@ -229,7 +200,7 @@
   else{draw(elapsed);status.textContent=message||names[scene]+' is paused.';}
  }
  function selectScene(next){
-  scene=next;sceneTitle.textContent=names[scene];canvas.setAttribute('aria-label',names[scene]+' ambient animation');choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scene===scene)));if(soundEnabled){configureSound();startMelody();}draw(elapsed);
+  scene=next;sceneTitle.textContent=names[scene];canvas.setAttribute('aria-label',names[scene]+' ambient animation');choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scene===scene)));if(soundEnabled)configureSound();draw(elapsed);
   status.textContent=names[scene]+' selected'+(playing?' · moving gently.':' · paused.')+(soundEnabled?' '+soundProfiles[scene].description+' ambience.':'');
  }
  function setImmersive(active){const wasImmersive=document.body.classList.contains('immersive');document.body.classList.toggle('immersive',active);if(active)status.textContent='Immersive view. Press Escape to return.';else if(wasImmersive){fullscreenButton.focus({preventScroll:true});status.textContent='Returned to the scene controls.';}resize();}

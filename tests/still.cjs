@@ -8,12 +8,12 @@ const assert=require('node:assert/strict');
   await page.addInitScript(()=>{
    const AudioContextConstructor=window.AudioContext||window.webkitAudioContext;
    if(!AudioContextConstructor)return;
-   window.stillroomToneFrequencies=[];
-   const createOscillator=AudioContextConstructor.prototype.createOscillator;
-   AudioContextConstructor.prototype.createOscillator=function(){
-    const oscillator=createOscillator.call(this),schedule=oscillator.frequency.setTargetAtTime.bind(oscillator.frequency);
-    oscillator.frequency.setTargetAtTime=(value,...args)=>{window.stillroomToneFrequencies.push(value);return schedule(value,...args);};
-    return oscillator;
+   window.stillroomNoiseSourcesStarted=0;
+   const createBufferSource=AudioContextConstructor.prototype.createBufferSource;
+   AudioContextConstructor.prototype.createBufferSource=function(){
+    const source=createBufferSource.call(this),start=source.start.bind(source);
+    source.start=(...args)=>{window.stillroomNoiseSourcesStarted++;return start(...args);};
+    return source;
    };
   });
   page.on('pageerror',error=>errors.push(error.message));
@@ -48,9 +48,8 @@ const assert=require('node:assert/strict');
   const soundOn=await page.evaluate(()=>stillroom.state.soundEnabled);
   assert.equal(await page.locator('#sound-toggle').getAttribute('aria-pressed'),String(soundOn));
   if(soundOn){
-   assert.match(await page.locator('#status').textContent(),/resonant liquid tones ambience is on/);
-   await page.waitForTimeout(4100);
-   assert((await page.evaluate(()=>window.stillroomToneFrequencies)).includes(392));
+   assert.match(await page.locator('#status').textContent(),/soft, flowing water ambience is on/);
+   assert.equal(await page.evaluate(()=>window.stillroomNoiseSourcesStarted),1);
    await page.locator('[data-scene="rain"]').click();
    assert.match(await page.locator('#status').textContent(),/gentle rainfall ambience/);
    await page.locator('#sound-toggle').click();
