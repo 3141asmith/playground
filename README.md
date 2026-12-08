@@ -1,5 +1,9 @@
 # Playground
 
+## Stillroom ambient screensavers
+
+Open `still/` for four quiet, full-window animations: aurora, tide, orbit and bloom. Choose a scene, pause or resume it, adjust its pace, and request fullscreen; Escape exits fullscreen or the immersive fallback. The page uses locally drawn canvas artwork, no audio, external service or dependencies. It pauses when hidden and starts paused when reduced motion is requested. The scenes are ambient visuals, not medical or therapeutic treatment. `node tests/still.cjs` checks scene selection, playback, speed, reduced motion and the homepage link.
+
 ## School days
 
 Open `school-days/` for a date countdown based on the supplied Mayfield 2026–2027 term calendar, with milestone shortcuts, an optional custom starting date, a colour-coded calendar and the original PDF. The count excludes the starting date and includes the target date. Normal lessons are assumed to be weekdays within the six published half terms; the 3 May exeat closure is excluded and compulsory Saturday 26 June Mayfield Day is included. The 7 September pupil induction is optional. Early finishes count as whole school days. Staff-only days, boarder arrivals and individual exam leave do not add pupil days. Unsupported dates produce an explanation rather than an estimated total. Today follows Europe/London and refreshes across midnight. No external service or build step is needed.
@@ -28,7 +32,7 @@ Skills unlock at levels 2 (double gold, 60s / 180s cooldown), 4 (50% haste, 30s 
 
 Progress saves on this device, with up to 12 hours of offline catch-up. Original version 1 saves are upgraded without losing progress. Export/import saves to transfer between the browser and Android. Download the prototype APK from the game's footer (`idlebound/downloads/idlebound.apk`, Android 8 or later). The APK bundles the game for offline use. Source and build instructions are in `../idlebound/`. Keep the bundled files and Android assets in sync when rebuilding. `tests/idlebound-models.cjs` checks skills, stacking, migration and offline timing; `tests/idlebound.cjs` checks browser controls, persistence, import/export and mobile layout.
 
-A static home for browser experiments: electron diffraction, Quickdraw, Motion Lab, Terminal Velocity, Momentum Exchange, Moments Lab, Capacitor Lab, Stellar atlas, Vector Lab, Wave Lab, Temperature Explorer, Computer Science and AQA Physics. Terminal Velocity compares objects in air or liquid, lets a parachute be opened during a fall, adjusts oil viscosity, displays optional force vectors, and overlays saved runs on a dynamically scaled velocity-time graph. Momentum Exchange compares elastic and sticking collisions or equal-and-opposite explosion impulses while tracking momentum and kinetic energy. No build step or server API is needed.
+A static home for browser experiments and ambient scenes, including Stillroom, electron diffraction, Quickdraw, Motion Lab, Terminal Velocity, Momentum Exchange, Moments Lab, Capacitor Lab, Stellar atlas, Vector Lab, Wave Lab, Temperature Explorer, Computer Science and AQA Physics. Terminal Velocity compares objects in air or liquid, lets a parachute be opened during a fall, adjusts oil viscosity, displays optional force vectors, and overlays saved runs on a dynamically scaled velocity-time graph. Momentum Exchange compares elastic and sticking collisions or equal-and-opposite explosion impulses while tracking momentum and kinetic energy. No build step or server API is needed.
 
 ## Momentum Exchange
 
