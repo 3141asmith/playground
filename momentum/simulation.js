@@ -280,6 +280,11 @@
  });
  $('stop').addEventListener('click',()=>{if(state.running)completeSimulation('Stopped by user');render();});
  $('reset').addEventListener('click',reset);
+ const notesDialog=$('momentum-notes');
+ $('open-notes').addEventListener('click',()=>notesDialog.showModal());
+ $('close-notes').addEventListener('click',()=>notesDialog.close());
+ notesDialog.addEventListener('cancel',event=>{event.preventDefault();notesDialog.close();});
+ notesDialog.addEventListener('click',event=>{if(event.target===notesDialog)notesDialog.close();});
  document.addEventListener('visibilitychange',()=>{
   cancelFrame();if(!document.hidden)requestFrame();
  });

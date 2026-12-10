@@ -14,7 +14,10 @@
   <header><a href="../">← playground.</a><span>05 / MOMENTUM LAB</span></header>
   <section class="heading">
     <div><p class="eyebrow">COLLISIONS &amp; EXPLOSIONS</p><h1>Where does the momentum go?</h1></div>
-    <p>Set the masses and starting velocities, then watch two objects exchange momentum or explode apart.</p>
+    <div class="heading-copy">
+      <p>Set the masses and starting velocities, then watch two objects exchange momentum or explode apart.</p>
+      <button id="open-notes" class="secondary" type="button" aria-haspopup="dialog" aria-controls="momentum-notes">A-level momentum notes</button>
+    </div>
   </section>
   <div class="workspace">
     <section class="controls panel" aria-labelledby="setup-title">
@@ -100,6 +103,111 @@
   </aside>
   <footer>Idealised 1D model · positive direction is right · momentum in kg·m/s · kinetic energy in joules</footer>
 </main>
+<dialog id="momentum-notes" aria-labelledby="notes-title">
+  <div class="notes-heading">
+    <div><p class="eyebrow">A-LEVEL PHYSICS · REVISION GUIDE</p><h2 id="notes-title">Momentum, impulse &amp; collisions</h2></div>
+    <button id="close-notes" class="secondary" type="button" aria-label="Close momentum notes">Close ×</button>
+  </div>
+  <p class="notes-intro">A complete guide to the ideas behind this simulation. Unless stated otherwise, take motion along one straight line and choose a positive direction before substituting values.</p>
+  <div class="notes-content">
+    <section>
+      <h3>1. Momentum is mass in motion</h3>
+      <p>Momentum is the product of an object's mass and velocity:</p>
+      <p class="equation">p = mv</p>
+      <ul>
+        <li>Momentum is a <strong>vector</strong>: its direction is the direction of velocity. In one dimension, include the sign of the velocity.</li>
+        <li>SI unit: <strong>kg m s<sup>−1</sup></strong>, equivalent to <strong>N s</strong>.</li>
+        <li>A larger mass or speed gives a larger momentum magnitude. A stationary object has zero momentum.</li>
+        <li>For a system, add the objects' momenta as vectors. In one dimension, this is a signed sum; in two dimensions, add components separately.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>2. Impulse changes momentum</h3>
+      <p>Impulse is the change in momentum caused by a force acting over a time interval:</p>
+      <p class="equation">J = Δp = p<sub>final</sub> − p<sub>initial</sub> = mv − mu</p>
+      <p>For a constant-mass object, the average resultant force over the interval is:</p>
+      <p class="equation">F<sub>mean</sub> Δt = Δp &nbsp; so &nbsp; F<sub>mean</sub> = Δp / Δt</p>
+      <ul>
+        <li>More generally, resultant force is the rate of change of momentum: <strong>F = dp/dt</strong>. For constant mass this becomes Newton's second law, <strong>F = ma</strong>.</li>
+        <li>On a force–time graph, the signed area between the graph and the time axis is the impulse. The area has units N s.</li>
+        <li>Impulse has the direction of the momentum change. A rebound can produce a large change because velocity reverses, even if the speed changes little.</li>
+        <li>For two interacting objects, the impulses they exert on each other are equal in magnitude and opposite in direction (Newton's third law).</li>
+      </ul>
+      <div class="notes-callout"><strong>Safety link:</strong> For the same change in momentum, increasing the stopping time reduces the mean force. Crumple zones, airbags and moving your hands backwards while catching a ball do not remove the impulse; they spread it over more time.</div>
+    </section>
+    <section>
+      <h3>3. Conservation of momentum</h3>
+      <p>The total momentum of a system stays constant if the resultant external force is zero, or if the external impulse during the interaction is negligible:</p>
+      <p class="equation">Σp<sub>before</sub> = Σp<sub>after</sub></p>
+      <ul>
+        <li>For two objects moving along a line: <strong>m<sub>1</sub>u<sub>1</sub> + m<sub>2</sub>u<sub>2</sub> = m<sub>1</sub>v<sub>1</sub> + m<sub>2</sub>v<sub>2</sub></strong>.</li>
+        <li>Choose a positive direction and use signed velocities throughout. A negative answer means motion in the opposite direction.</li>
+        <li>The objects exert internal forces on one another. Those forces form an equal-and-opposite pair, so their impulses cancel when considering the whole system.</li>
+        <li>If an external force acts for a significant time, include its impulse: total momentum changes by the external impulse.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>4. Collisions and kinetic energy</h3>
+      <p>Momentum is conserved in an isolated collision, but kinetic energy depends on the type of collision.</p>
+      <div class="notes-table-wrap">
+        <table>
+          <thead><tr><th scope="col">Collision</th><th scope="col">Momentum</th><th scope="col">Kinetic energy</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Elastic</th><td>Conserved</td><td>Total is conserved</td></tr>
+            <tr><th scope="row">Inelastic</th><td>Conserved</td><td>Some transfers to other energy stores</td></tr>
+            <tr><th scope="row">Perfectly inelastic</th><td>Conserved</td><td>Objects stick and move with a common velocity; the kinetic-energy loss is greatest for the given initial momenta</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Kinetic energy is a scalar, so use speeds (or square the signed velocities):</p>
+      <p class="equation">E<sub>k</sub> = ½mv²</p>
+      <p>In an inelastic collision, kinetic energy is not destroyed: some is transferred to internal energy, sound, and deformation. Always check momentum and kinetic energy separately.</p>
+      <p class="optional-note"><strong>If your course uses coefficient of restitution:</strong> e is relative speed of separation divided by relative speed of approach, measured along the line of impact. e = 1 for an elastic collision; e = 0 when objects stick together.</p>
+    </section>
+    <section>
+      <h3>5. Explosions, recoil and separation</h3>
+      <p>An explosion or recoil is the reverse kind of interaction: stored internal energy can become kinetic energy. Momentum is still conserved when external impulse is negligible.</p>
+      <ul>
+        <li>If the system starts at rest, its total initial momentum is zero, so the momenta after separation are equal in magnitude and opposite in direction.</li>
+        <li>If it was already moving, conserve its initial total momentum; it is not automatically zero.</li>
+        <li>The objects receive equal-and-opposite impulses. Their velocity changes need not be equal: <strong>Δv = Δp/m</strong>, so the lighter object changes speed more for the same impulse.</li>
+        <li>Kinetic energy can increase because energy stored internally is converted into motion; this does not violate momentum conservation.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>6. Worked example: objects stick together</h3>
+      <p>A 0.20 kg trolley travels at +6.0 m s<sup>−1</sup> and collides with a stationary 0.30 kg trolley. They stick. Find their shared velocity and the kinetic energy transferred to other stores.</p>
+      <ol>
+        <li>Conserve momentum: 0.20 × 6.0 + 0.30 × 0 = (0.20 + 0.30)v.</li>
+        <li>So v = 1.20 / 0.50 = <strong>+2.4 m s<sup>−1</sup></strong>.</li>
+        <li>Initial kinetic energy = ½ × 0.20 × 6.0² = 3.6 J.</li>
+        <li>Final kinetic energy = ½ × 0.50 × 2.4² = 1.44 J. The <strong>2.16 J</strong> difference is transferred to other stores.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>7. A reliable exam method</h3>
+      <ol>
+        <li>Identify the system and the time interval. Decide whether external impulse is negligible.</li>
+        <li>Draw or state a positive direction. Label each object's mass and initial/final velocity.</li>
+        <li>Write the relevant principle before inserting numbers: impulse = change in momentum, or total momentum before = total momentum after.</li>
+        <li>Keep velocity signs in momentum equations. Solve algebraically, then interpret the sign and give a direction.</li>
+        <li>For an impulse question, find <strong>Δp = mv − mu</strong> first, then divide by time for mean force. For a graph, calculate the signed area.</li>
+        <li>For a collision, use kinetic energy conservation only when it is stated or known to be elastic. Check units and significant figures.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>8. Common mistakes to avoid</h3>
+      <ul>
+        <li>Using speed instead of signed velocity in a momentum equation, especially when an object rebounds.</li>
+        <li>Conserving each object's momentum separately. It is the <em>total for the chosen system</em> that is conserved.</li>
+        <li>Assuming kinetic energy is conserved in every collision, or treating kinetic-energy loss as energy disappearing.</li>
+        <li>Claiming an explosion starts with zero momentum without checking the initial motion of the whole system.</li>
+        <li>Confusing impulse with force: impulse is force × time (or change in momentum), and has units N s.</li>
+        <li>Forgetting that a force–time graph's area gives impulse, while its gradient does not give force.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
 <script src="../physics/models.js"></script>
 <script src="models.js"></script>
 <script src="simulation.js"></script>
