@@ -28,14 +28,14 @@
       <div class="chart-wrap">
         <svg id="chart" viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
           <title id="chart-title">Study hours and test scores with an adjustable trendline</title>
-          <desc id="chart-desc">Nine sample students are plotted. The solid orange line is adjustable; the dashed green line is the least-squares fit. Vertical marks show each point's residual. An optional overlay shows squares whose areas are proportional to squared residuals.</desc>
+          <desc id="chart-desc">Nine sample students are plotted. The solid orange line is adjustable; the dashed green line is the least-squares fit. Vertical marks show each point's residual. Optional squares use the residual as one side, with a square edge sharing that residual.</desc>
         </svg>
       </div>
       <div class="chart-options">
         <p class="chart-hint">Drag the line to move it, or drag either end to change its slope.</p>
         <div class="square-control">
           <label class="squares-toggle" for="show-squares"><input id="show-squares" type="checkbox">Show residual squares</label>
-          <small>Square area is proportional to residual<sup>2</sup>.</small>
+          <small>Each square side matches its residual length.</small>
         </div>
       </div>
       <div class="legend" aria-label="Graph key">

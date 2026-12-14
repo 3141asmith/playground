@@ -8,9 +8,10 @@
   const interceptInput = document.getElementById('intercept');
   const squaresToggle = document.getElementById('show-squares');
   const plot = {left: 78, right: 930, top: 34, bottom: 398};
+  const yScale = {min: 20, max: 100};
   const x = hours => plot.left + hours / 10 * (plot.right - plot.left);
-  const y = score => plot.bottom - (score - 20) / 80 * (plot.bottom - plot.top);
-  const scoreAt = position => 20 + (plot.bottom - position) / (plot.bottom - plot.top) * 80;
+  const y = score => plot.bottom - (score - yScale.min) / (yScale.max - yScale.min) * (plot.bottom - plot.top);
+  const scoreAt = (position, min = yScale.min, max = yScale.max) => min + (plot.bottom - position) / (plot.bottom - plot.top) * (max - min);
   const ns = 'http://www.w3.org/2000/svg';
   let drag = null;
 
@@ -22,8 +23,9 @@
   }
 
   function renderAxes() {
-    const layer = node('g', {'aria-hidden': 'true'});
-    for (let score = 20; score <= 100; score += 20) {
+    svg.querySelector('.axis-layer')?.remove();
+    const layer = node('g', {class: 'axis-layer', 'aria-hidden': 'true'});
+    for (let score = yScale.min; score <= yScale.max; score += 20) {
       const py = y(score);
       layer.append(
         node('line', {x1: plot.left, x2: plot.right, y1: py, y2: py, class: 'grid-line'}),
@@ -71,6 +73,12 @@
   }
 
   function drawGraph(line) {
+    const scores = points.map(point => point.score).concat([
+      lineY(line, 0), lineY(line, 10), lineY(best, 0), lineY(best, 10)
+    ]);
+    yScale.min = Math.floor(Math.min(20, ...scores) / 20) * 20;
+    yScale.max = Math.ceil(Math.max(100, ...scores) / 20) * 20;
+    renderAxes();
     svg.querySelector('.plot-layer')?.remove();
     const layer = node('g', {class: 'plot-layer'});
     const defs = node('defs', {});
@@ -80,27 +88,37 @@
     layer.append(defs);
 
     const clipped = node('g', {'clip-path': 'url(#plot-clip)'});
-    for (const point of points) {
-      const predicted = lineY(line, point.hours);
-      clipped.append(node('line', {x1: x(point.hours), x2: x(point.hours), y1: y(point.score), y2: y(predicted), class: 'residual-line'}));
-    }
     if (squaresToggle.checked) {
       for (const point of points) {
         const predicted = lineY(line, point.hours);
         const residual = point.score - predicted;
-        const residualHeight = Math.abs(y(point.score) - y(predicted));
-        const side = residualHeight * 0.45;
+        const observedY = y(point.score);
+        const predictedY = y(predicted);
+        const side = Math.abs(observedY - predictedY);
+        const pointX = x(point.hours);
+        const squareX = pointX + side <= plot.right ? pointX : pointX - side;
         const square = node('rect', {
-          x: x(point.hours) + 10,
-          y: (y(point.score) + y(predicted) - side) / 2,
+          x: squareX,
+          y: Math.min(observedY, predictedY),
           width: side,
           height: side,
-          rx: 1,
-          class: 'residual-square'
+          class: 'residual-square',
+          'data-student': point.student
         });
         square.append(node('title', {}, `Student ${point.student}: residual ${residual.toFixed(2)}; squared residual ${(residual ** 2).toFixed(2)}`));
         clipped.append(square);
       }
+    }
+    for (const point of points) {
+      const predicted = lineY(line, point.hours);
+      clipped.append(node('line', {
+        x1: x(point.hours),
+        x2: x(point.hours),
+        y1: y(point.score),
+        y2: y(predicted),
+        class: 'residual-line',
+        'data-student': point.student
+      }));
     }
     clipped.append(
       node('line', {x1: x(0), y1: y(lineY(best, 0)), x2: x(10), y2: y(lineY(best, 10)), class: 'best-line'}),
@@ -146,7 +164,7 @@
   function updateFromPointer(event) {
     if (!drag) return;
     const position = pointerPosition(event);
-    const score = scoreAt(position.y);
+    const score = scoreAt(position.y, drag.yMin, drag.yMax);
     if (drag.handle === 'body') {
       interceptInput.value = String(clamp(drag.intercept + score - drag.startScore, 0, 60));
     } else if (drag.handle === 'left') {
@@ -171,7 +189,6 @@
     render();
   }
 
-  renderAxes();
   points.forEach(point => {
     const row = document.createElement('tr');
     for (const value of [`Student ${point.student}`, point.hours, point.score]) {
@@ -194,7 +211,9 @@
     drag = {
       pointerId: event.pointerId,
       handle: handle ? handle.dataset.handle : 'body',
-      startScore: scoreAt(position.y),
+      startScore: scoreAt(position.y, yScale.min, yScale.max),
+      yMin: yScale.min,
+      yMax: yScale.max,
       intercept: current.intercept,
       rightScore: lineY(current, 10)
     };
