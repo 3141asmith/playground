@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#e9eee6"/>
+  <rect x="128" y="106" width="1024" height="586" rx="18" fill="#fff" stroke="#dfe6e0" stroke-width="3"/>
+  <g stroke="#e8ede8" stroke-width="2">
+    <path d="M228 198H1052M228 294H1052M228 390H1052M228 486H1052M228 582H1052"/>
+    <path d="M228 198V582M392 198V582M557 198V582M722 198V582M887 198V582M1052 198V582"/>
+  </g>
+  <path d="M228 555 1052 274" fill="none" stroke="#bf6848" stroke-width="11" stroke-linecap="round"/>
+  <path d="M228 513 1052 230" fill="none" stroke="#4b8064" stroke-width="8" stroke-dasharray="18 15" stroke-linecap="round"/>
+  <g fill="#315f4e" stroke="#fff" stroke-width="8">
+    <circle cx="310" cy="521" r="15"/><circle cx="392" cy="491" r="15"/><circle cx="475" cy="465" r="15"/>
+    <circle cx="557" cy="452" r="15"/><circle cx="640" cy="425" r="15"/><circle cx="722" cy="399" r="15"/>
+    <circle cx="805" cy="387" r="15"/><circle cx="887" cy="349" r="15"/><circle cx="970" cy="336" r="15"/>
+  </g>
+  <g stroke="#d69b50" stroke-width="4" stroke-dasharray="7 7">
+    <path d="M310 521V526M392 491V498M475 465V470M557 452V449M640 425V420M722 399V395M805 387V382M887 349V348M970 336V335"/>
+  </g>
+  <path d="M228 582H1052M228 198V582" fill="none" stroke="#839089" stroke-width="4"/>
+  <text x="640" y="654" text-anchor="middle" fill="#43534a" font-family="Arial,sans-serif" font-size="24" font-weight="700">STUDY TIME (HOURS)</text>
+  <text x="169" y="400" text-anchor="middle" fill="#43534a" font-family="Arial,sans-serif" font-size="24" font-weight="700" transform="rotate(-90 169 400)">TEST SCORE</text>
+</svg>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Adjust a trendline on sample data and see how least-squares regression finds the best fit.">
+  <meta name="theme-color" content="#f4f6f3">
+  <title>Least-squares lab · Playground</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="models.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><a class="wordmark" href="../">playground<span>.</span></a><span>STATISTICS LAB</span></header>
+    <section class="intro">
+      <p class="eyebrow">FIT A LINE TO THE EVIDENCE</p>
+      <h1>Find the line that fits best.</h1>
+      <p>These students' study hours and test scores have a roughly linear relationship. Adjust the line and watch least squares measure how well it fits.</p>
+    </section>
+
+    <section class="chart-panel" aria-labelledby="chart-heading">
+      <div class="panel-heading">
+        <div><p class="eyebrow">SAMPLE DATA · 9 STUDENTS</p><h2 id="chart-heading">Study time and test score</h2></div>
+        <button id="fit-button" type="button">Use least-squares fit</button>
+      </div>
+      <p class="chart-hint">Drag the line to move it, or drag either end to change its slope.</p>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
+          <title id="chart-title">Study hours and test scores with an adjustable trendline</title>
+          <desc id="chart-desc">Nine sample students are plotted. The solid orange line is adjustable; the dashed green line is the least-squares fit. Vertical marks show each point's residual from the adjustable line.</desc>
+        </svg>
+      </div>
+      <div class="legend" aria-label="Graph key">
+        <span><i class="key-dot"></i>Student data</span>
+        <span><i class="key-line current"></i>Your line</span>
+        <span><i class="key-line best"></i>Least-squares fit</span>
+        <span><i class="key-line residual"></i>Residual</span>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Trendline controls and regression results">
+      <div class="controls panel">
+        <div class="section-title"><p class="eyebrow">MAKE A PREDICTION</p><h2>Adjust your line</h2></div>
+        <label class="slider-field" for="slope">
+          <span><strong>Slope</strong><output id="slope-value" for="slope"></output></span>
+          <input id="slope" type="range" min="0" max="10" step="0.001" value="3">
+          <small>Score points per extra study hour</small>
+        </label>
+        <label class="slider-field" for="intercept">
+          <span><strong>Intercept</strong><output id="intercept-value" for="intercept"></output></span>
+          <input id="intercept" type="range" min="0" max="60" step="0.001" value="20">
+          <small>Predicted score at zero study hours</small>
+        </label>
+        <p class="equation" id="equation" aria-live="polite"></p>
+        <p class="control-tip">You can also focus a slider and use the arrow keys to fine-tune its value.</p>
+      </div>
+
+      <div class="results panel" aria-live="polite">
+        <div class="section-title"><p class="eyebrow">LEAST SQUARES</p><h2>How close is your line?</h2></div>
+        <div class="score-card">
+          <span>Sum of squared residuals (SS<sub>res</sub>)</span>
+          <strong id="current-error"></strong>
+          <small>Smaller is a closer overall fit.</small>
+        </div>
+        <dl class="comparison">
+          <div><dt>Best possible SS<sub>res</sub></dt><dd id="best-error"></dd></div>
+          <div><dt>Extra error vs best fit</dt><dd id="error-gap"></dd></div>
+          <div><dt>Best-fit equation</dt><dd id="best-equation"></dd></div>
+        </dl>
+        <p id="feedback" class="feedback"></p>
+      </div>
+    </section>
+
+    <details class="data-panel panel">
+      <summary>Show the sample data</summary>
+      <p>Each pair is one student's study time and test score. The line predicts a score; the residual is the vertical difference between that prediction and the observed score.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Study time and test score for nine students</caption>
+          <thead><tr><th scope="col">Student</th><th scope="col">Study time (hours)</th><th scope="col">Test score</th></tr></thead>
+          <tbody id="data-rows"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <section class="explanation" aria-labelledby="method-heading">
+      <p class="eyebrow">THE IDEA</p>
+      <h2 id="method-heading">Why square the residuals?</h2>
+      <p>A residual is the vertical gap between a data point and the line's prediction. Squaring makes every gap positive and gives larger misses more weight. Least-squares regression chooses the slope and intercept that make the <em>sum</em> of those squared gaps as small as possible.</p>
+    </section>
+    <footer><a href="../">← Back to Playground</a><span>Sample data for learning; scores are illustrative.</span></footer>
+  </main>
+</body>
+</html>

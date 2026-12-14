@@ -3,7 +3,7 @@
   const groups = [
     {id: 'learning-resources', title: 'Learning resources', projects: ['papers', 'computing', 'aqa-physics', 'r-lab']},
     {id: 'physics-astronomy', title: 'Physics & astronomy', projects: ['electron', 'motion', 'terminal-velocity', 'momentum', 'moments', 'capacitor', 'stellar', 'vectors', 'waves']},
-    {id: 'tools-data', title: 'Tools & data', projects: ['birds', 'audio', 'revolve', 'quickdraw', 'temperature', 'school-days']},
+    {id: 'tools-data', title: 'Tools & data', projects: ['birds', 'audio', 'revolve', 'quickdraw', 'temperature', 'least-squares', 'school-days']},
     {id: 'mindful-spaces', title: 'Mindful spaces', projects: ['stillroom']},
     {id: 'games', title: 'Games', projects: ['moonward', 'idlebound']}
   ];

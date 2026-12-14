@@ -11,9 +11,10 @@ const assert=require('node:assert/strict');
     await page.evaluate(()=>localStorage.removeItem('playground-project-order-v1'));
     await page.reload();
     assert.deepEqual(await page.locator('.project-section').evaluateAll(sections=>sections.map(section=>[section.id,section.querySelectorAll('.project').length])),[
-      ['learning-resources',4],['physics-astronomy',9],['tools-data',6],['mindful-spaces',1],['games',2]
+      ['learning-resources',4],['physics-astronomy',9],['tools-data',7],['mindful-spaces',1],['games',2]
     ]);
-    assert.equal(await page.locator('.project').count(),22);
+    assert.equal(await page.locator('.project').count(),23);
+    assert.equal(await page.locator('.project.least-squares').getAttribute('href'),'./least-squares/');
     await page.locator('#learning-resources .project-item[data-project="papers"] [data-direction="1"]').click();
     assert.deepEqual(await page.locator('#learning-resources .project-item').evaluateAll(items=>items.map(item=>item.dataset.project)),['computing','papers','aqa-physics','r-lab']);
     await page.reload();

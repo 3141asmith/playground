@@ -34,6 +34,10 @@ Progress saves on this device, with up to 12 hours of offline catch-up. Original
 
 A static home for browser experiments and ambient scenes, including Stillroom, electron diffraction, Quickdraw, Motion Lab, Terminal Velocity, Momentum Exchange, Moments Lab, Capacitor Lab, Stellar atlas, Vector Lab, Wave Lab, Temperature Explorer, Computer Science and AQA Physics. Terminal Velocity compares objects in air or liquid, lets a parachute be opened during a fall, adjusts oil viscosity, displays optional force vectors, and overlays saved runs on a dynamically scaled velocity-time graph. Momentum Exchange compares elastic and sticking collisions or equal-and-opposite explosion impulses while tracking momentum and kinetic energy. No build step or server API is needed.
 
+## Least-squares regression
+
+Open `least-squares/` to adjust a straight trendline against sample study-time and test-score data. Drag the line or its endpoints, or use the slope and intercept sliders; residual marks, the sum of squared residuals and the least-squares fit update together. The dashed fit minimises the total squared residuals. Run `node tests/least-squares-models.cjs` for numerical checks and, with `serve.cjs` running, `node tests/least-squares.cjs` for interactive and mobile checks.
+
 ## Momentum Exchange
 
 Open `momentum/` to simulate one-dimensional collisions or an explosion between two objects. Set their masses and initial velocities, choose an elastic collision or objects that stick together, or start with the objects touching and apply an equal-and-opposite impulse. An optional toggle makes objects rebound elastically from the track edges; the ledger distinguishes these external wall impulses from momentum conserved during the selected event. Runs have no fixed time limit: stop them manually, or they finish automatically when both objects are at rest; without edge rebounds, they also stop when an object reaches a track edge. The idealised model assumes no friction; for explosions, both objects initially share the velocity of the joined pair. `node tests/momentum-models.cjs` checks momentum and kinetic-energy calculations.
@@ -150,7 +154,7 @@ Expected address for 3141asmith: https://3141asmith.github.io/playground/
 
 ## Add projects
 
-Add another project card in `index.html`. Link to a hosted project or add its static files in a new subdirectory and use a relative link. Update the visible project count too. For a project stored in this repository, add its directory to the staging copy in `.github/workflows/pages.yml` and add a staged-file check there so GitHub Pages publishes it.
+Add another project card in `index.html`. Link to a hosted project or add its static files in a new subdirectory and use a relative link. Update the visible project count and assign the card to a section in `index.js`. For a project stored in this repository, add its directory to the staging copy in `.github/workflows/pages.yml` and add a staged-file check there so GitHub Pages publishes it.
 
 ## Refresh bundled projects
 
