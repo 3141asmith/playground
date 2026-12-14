@@ -6,6 +6,7 @@
   const svg = document.getElementById('chart');
   const slopeInput = document.getElementById('slope');
   const interceptInput = document.getElementById('intercept');
+  const squaresToggle = document.getElementById('show-squares');
   const plot = {left: 78, right: 930, top: 34, bottom: 398};
   const x = hours => plot.left + hours / 10 * (plot.right - plot.left);
   const y = score => plot.bottom - (score - 20) / 80 * (plot.bottom - plot.top);
@@ -83,6 +84,24 @@
       const predicted = lineY(line, point.hours);
       clipped.append(node('line', {x1: x(point.hours), x2: x(point.hours), y1: y(point.score), y2: y(predicted), class: 'residual-line'}));
     }
+    if (squaresToggle.checked) {
+      for (const point of points) {
+        const predicted = lineY(line, point.hours);
+        const residual = point.score - predicted;
+        const residualHeight = Math.abs(y(point.score) - y(predicted));
+        const side = residualHeight * 0.45;
+        const square = node('rect', {
+          x: x(point.hours) + 10,
+          y: (y(point.score) + y(predicted) - side) / 2,
+          width: side,
+          height: side,
+          rx: 1,
+          class: 'residual-square'
+        });
+        square.append(node('title', {}, `Student ${point.student}: residual ${residual.toFixed(2)}; squared residual ${(residual ** 2).toFixed(2)}`));
+        clipped.append(square);
+      }
+    }
     clipped.append(
       node('line', {x1: x(0), y1: y(lineY(best, 0)), x2: x(10), y2: y(lineY(best, 10)), class: 'best-line'}),
       node('line', {x1: x(0), y1: y(lineY(line, 0)), x2: x(10), y2: y(lineY(line, 10)), class: 'current-line', 'data-line': 'body'})
@@ -91,6 +110,7 @@
       clipped.append(node('circle', {cx: x(point.hours), cy: y(point.score), r: 6, class: 'data-point'}));
     }
     layer.append(clipped);
+    document.getElementById('square-legend').hidden = !squaresToggle.checked;
 
     for (const [handle, hours] of [['left', 0], ['right', 10]]) {
       const handleScore = lineY(line, hours);
@@ -163,6 +183,7 @@
   });
   slopeInput.addEventListener('input', render);
   interceptInput.addEventListener('input', render);
+  squaresToggle.addEventListener('change', render);
   document.getElementById('fit-button').addEventListener('click', fitLine);
   svg.addEventListener('pointerdown', event => {
     const handle = event.target.closest('[data-handle]');

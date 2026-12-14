@@ -25,18 +25,25 @@
         <div><p class="eyebrow">SAMPLE DATA · 9 STUDENTS</p><h2 id="chart-heading">Study time and test score</h2></div>
         <button id="fit-button" type="button">Use least-squares fit</button>
       </div>
-      <p class="chart-hint">Drag the line to move it, or drag either end to change its slope.</p>
       <div class="chart-wrap">
         <svg id="chart" viewBox="0 0 960 470" role="img" aria-labelledby="chart-title chart-desc">
           <title id="chart-title">Study hours and test scores with an adjustable trendline</title>
-          <desc id="chart-desc">Nine sample students are plotted. The solid orange line is adjustable; the dashed green line is the least-squares fit. Vertical marks show each point's residual from the adjustable line.</desc>
+          <desc id="chart-desc">Nine sample students are plotted. The solid orange line is adjustable; the dashed green line is the least-squares fit. Vertical marks show each point's residual. An optional overlay shows squares whose areas are proportional to squared residuals.</desc>
         </svg>
+      </div>
+      <div class="chart-options">
+        <p class="chart-hint">Drag the line to move it, or drag either end to change its slope.</p>
+        <div class="square-control">
+          <label class="squares-toggle" for="show-squares"><input id="show-squares" type="checkbox">Show residual squares</label>
+          <small>Square area is proportional to residual<sup>2</sup>.</small>
+        </div>
       </div>
       <div class="legend" aria-label="Graph key">
         <span><i class="key-dot"></i>Student data</span>
         <span><i class="key-line current"></i>Your line</span>
         <span><i class="key-line best"></i>Least-squares fit</span>
         <span><i class="key-line residual"></i>Residual</span>
+        <span id="square-legend" hidden><i class="key-square"></i>Squared residual area</span>
       </div>
     </section>
 
@@ -75,7 +82,7 @@
 
     <details class="data-panel panel">
       <summary>Show the sample data</summary>
-      <p>Each pair is one student's study time and test score. The line predicts a score; the residual is the vertical difference between that prediction and the observed score.</p>
+      <p>Each pair is one student's study time and test score. The line predicts a score; the residual is the vertical difference between that prediction and the observed score. When enabled, the squares have areas proportional to each residual squared.</p>
       <div class="table-wrap">
         <table>
           <caption>Study time and test score for nine students</caption>

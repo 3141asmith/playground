@@ -36,7 +36,7 @@ A static home for browser experiments and ambient scenes, including Stillroom, e
 
 ## Least-squares regression
 
-Open `least-squares/` to adjust a straight trendline against sample study-time and test-score data. Drag the line or its endpoints, or use the slope and intercept sliders; residual marks, the sum of squared residuals and the least-squares fit update together. The dashed fit minimises the total squared residuals. Run `node tests/least-squares-models.cjs` for numerical checks and, with `serve.cjs` running, `node tests/least-squares.cjs` for interactive and mobile checks.
+Open `least-squares/` to adjust a straight trendline against sample study-time and test-score data. Drag the line or its endpoints, or use the slope and intercept sliders; residual marks, the sum of squared residuals and the least-squares fit update together. An optional graph toggle shows residual squares whose areas are proportional to squared residuals. The dashed fit minimises the total squared residuals. Run `node tests/least-squares-models.cjs` for numerical checks and, with `serve.cjs` running, `node tests/least-squares.cjs` for interactive and mobile checks.
 
 ## Momentum Exchange
 
